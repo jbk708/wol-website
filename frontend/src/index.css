@@ -6,14 +6,14 @@ body {
   line-height: 1.5;
 }
 
-nav {
+header nav {
   display: flex;
   gap: 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid #ccc;
 }
 
-nav a.active {
+header nav a.active {
   font-weight: bold;
 }
 
@@ -50,4 +50,118 @@ td {
   padding: 0.5rem;
   overflow-x: auto;
   background: #f4f4f4;
+}
+
+.markdown {
+  max-width: 75ch;
+}
+
+.markdown pre {
+  margin: 0;
+  padding: 0.5rem;
+  overflow-x: auto;
+  background: #f4f4f4;
+}
+
+.markdown code {
+  font-size: 0.9em;
+}
+
+.markdown blockquote {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  border-left: 4px solid #ccc;
+}
+
+.markdown table {
+  display: block;
+  overflow-x: auto;
+}
+
+.code-block {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.5rem 0 1rem;
+}
+
+.code-block pre {
+  flex: 1;
+  min-width: 0;
+}
+
+.with-toc {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.toc {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.toc p {
+  margin-top: 0;
+  font-weight: bold;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  margin-bottom: 0.25rem;
+}
+
+.toc .toc-level-3 {
+  padding-left: 1rem;
+}
+
+.manual-list p {
+  margin-top: 0;
+}
+
+@media (max-width: 50rem) {
+  .with-toc {
+    display: block;
+  }
+
+  .toc {
+    position: static;
+    max-height: none;
+  }
+}
+
+.release-stats {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  background: #f4f4f4;
+}
+
+.release-stats p {
+  margin: 0 0 0.5rem;
+}
+
+.release-stats dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin: 0;
+}
+
+.release-stats dt {
+  font-size: 0.9rem;
+}
+
+.release-stats dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: bold;
 }

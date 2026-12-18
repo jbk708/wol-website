@@ -6,6 +6,7 @@ const links = [
   { to: "/taxonomy", label: "Taxonomy" },
   { to: "/downloads", label: "Downloads" },
   { to: "/manuals", label: "Manuals" },
+  { to: "/about", label: "About" },
   { to: "/admin", label: "Admin" },
 ];
 
@@ -15,7 +16,7 @@ export default function Layout() {
       <header>
         <nav>
           {links.map(({ to, label }) => (
-            <NavLink key={to} to={to} end>
+            <NavLink key={to} to={to} end={to === "/"}>
               {label}
             </NavLink>
           ))}

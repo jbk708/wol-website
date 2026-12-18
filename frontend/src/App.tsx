@@ -5,6 +5,8 @@ import Genomes from "./pages/Genomes.tsx";
 import Taxonomy from "./pages/Taxonomy.tsx";
 import Downloads from "./pages/Downloads.tsx";
 import Manuals from "./pages/Manuals.tsx";
+import Manual from "./pages/Manual.tsx";
+import ContentPage from "./pages/ContentPage.tsx";
 import Admin from "./pages/Admin.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
@@ -17,6 +19,8 @@ export default function App() {
         <Route path="taxonomy" element={<Taxonomy />} />
         <Route path="downloads" element={<Downloads />} />
         <Route path="manuals" element={<Manuals />} />
+        <Route path="manuals/:slug" element={<Manual />} />
+        <Route path="about" element={<ContentPage path="about" />} />
         <Route path="admin" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Route>

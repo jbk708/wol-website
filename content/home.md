@@ -32,10 +32,8 @@ All files in the release use this ID.
 
 ## Quick links
 
-<!-- TODO: verify site routes (/genomes, /download, /manuals) after T1, T4 and T6 set the router. -->
-
 - [Search genomes](/genomes): find genomes by ID, NCBI accession, or taxon name.
-- [Download](/download): every file in the release, with `wget` commands.
+- [Download](/downloads): every file in the release, with `wget` commands.
 - [Manuals](/manuals): step-by-step guides for alignment and genome search.
 - [About WoL3](/about): how WoL3 was made and how to cite it.
 - [FTP release](https://ftp.microbio.me/wol3/wol3_rc4_ftp/): the raw files. Start with the [README](https://ftp.microbio.me/wol3/wol3_rc4_ftp/README.md).

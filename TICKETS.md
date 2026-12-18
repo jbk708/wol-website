@@ -34,22 +34,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ---
 
-### T7: Content pages and manuals
-**Description:** Port the WoL3 docs from the Jekyll site and write the user manuals.
-
-**Deliverables:**
-- [ ] Markdown-rendered content pages, stored as files the admin editor (T8) can update
-- [ ] Home page: what WoL3 is, release stats, quick links
-- [ ] Port content from `wol/wol3.md` (what it is, how it was made, citation)
-- [ ] Alignment manual: Bowtie2 (1,000 bucketed indexes), Minimap2 (single and sharded), Woltka profiling
-- [ ] Genome search manual: GSearch, sylph (95/99 ANI), krepp placement, RYpe
-- [ ] Links to WoL1/WoL2 pages and the old site
-- [ ] All text follows the writing style in `CLAUDE.md`: simple technical English, short sentences, numbered steps with copy-paste commands
-
-**Dependencies:** T1
-
----
-
 ### T8: Admin access and content editing
 **Description:** Let a small set of lab admins update site content without a code change.
 
@@ -131,6 +115,22 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T7: Content pages and manuals
+**Description:** Port the WoL3 docs from the Jekyll site and write the user manuals.
+
+**Deliverables:**
+- [x] Markdown-rendered content pages, stored as files the admin editor (T8) can update
+- [x] Home page: what WoL3 is, release stats, quick links
+- [x] Port content from `wol/wol3.md` (what it is, how it was made, citation)
+- [x] Alignment manual: Bowtie2 (1,000 bucketed indexes), Minimap2 (single and sharded), Woltka profiling
+- [x] Genome search manual: GSearch, sylph (95/99 ANI), krepp placement, RYpe
+- [x] Links to WoL1/WoL2 pages and the old site
+- [x] All text follows the writing style in `CLAUDE.md`: simple technical English, short sentences, numbered steps with copy-paste commands
+
+**Dependencies:** T1
+
+---
 
 ### T3: Genome search API
 **Description:** Query endpoints for genome metadata search.
