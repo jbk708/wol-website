@@ -151,3 +151,22 @@ Speed on `wol3_rc4` (40 requests each, FastAPI test client):
 | `/api/taxonomy/family/Enterobacteriaceae` | 32 ms | 34 ms |
 | `/api/taxonomy/genus/Clostridium` | 26 ms | 28 ms |
 | `/api/taxonomy/species/Helicobacter%20pylori` | 28 ms | 31 ms |
+
+## Crawler and LLM files (T9)
+
+The code is in `backend/src/wol_website/crawlers.py` and `site_pages.py`.
+`WOL_SITE_URL` sets the site URL in these files. The default is `https://weboflife3.org`.
+
+| Path | Content |
+|------|---------|
+| `/robots.txt` | Blocks `/api/` (except the cheap single-record reads that pages call), `/genomes?` search URLs and `/admin`. Points to the FTP site, `/llms.txt` and the sitemap. |
+| `/llms.txt` | Release summary, genome ID scheme, download commands, every file URL from `files.json`, and links to the manuals as markdown. |
+| `/llms-full.txt` | `/llms.txt` and then every content page as markdown. |
+| `/<page>.md` | One content page as markdown, for example `/manuals/alignment.md`. HTML comments are removed. |
+| `/sitemap.xml` | A sitemap index. Each `/sitemaps/<n>.xml` holds up to 50,000 URLs: content pages, all taxa, and all genome pages. |
+
+When the backend serves `index.html` (only with `WOL_STATIC_DIR`), it adds the page title,
+description, canonical link and Open Graph tags. Content pages also get their HTML inside
+`<div id="root">` and the page JSON in `<script id="initial-page">`, so React shows the same text
+on its first render. Genome and taxon pages get a one-paragraph summary. Unknown genomes and taxa
+return status 404. The home and downloads pages get a schema.org `Dataset` record (JSON-LD).
