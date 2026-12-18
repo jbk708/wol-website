@@ -1,0 +1,37 @@
+# compose.yml: the WoL3 website on kl-remote. Lives in ~/wol-website/ on the host; see README.md.
+#
+# Tracks the moving `main` tag: every push to main of jbk708/wol-website publishes
+# ghcr.io/jbk708/wol-website:main, and wol-website-update.timer pulls it every 5 minutes.
+# To freeze a version, set WOL_WEBSITE_IMAGE=ghcr.io/jbk708/wol-website:sha-<commit> in
+# ~/wol-website/.env.
+
+name: wol-website
+
+services:
+  wol-website:
+    container_name: wol-website
+    image: ${WOL_WEBSITE_IMAGE:-ghcr.io/jbk708/wol-website:main}
+    # Loopback only; cloudflared is the sole public entry point. 8096 is the Jekyll site.
+    ports:
+      - "127.0.0.1:${WOL_WEBSITE_PORT:-8097}:8080"
+    restart: unless-stopped
+    # Updates come from wol-website-update.timer, never from the host's watchtower.
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:

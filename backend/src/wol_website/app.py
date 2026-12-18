@@ -1,6 +1,10 @@
+import os
+from pathlib import Path
+
 from fastapi import FastAPI
 
 from wol_website import content_api, genomes, releases_api, taxonomy
+from wol_website.frontend_files import FrontendMiddleware
 
 app = FastAPI(title="Web of Life 3", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(releases_api.router)
@@ -12,3 +16,7 @@ app.include_router(taxonomy.router)
 @app.get("/api/health")
 def read_health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+if static_dir := os.environ.get("WOL_STATIC_DIR"):
+    app.add_middleware(FrontendMiddleware, directory=Path(static_dir))

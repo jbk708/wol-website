@@ -1,0 +1,8 @@
+[Unit]
+Description=Pull and redeploy the latest WoL3 website image
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/wol-website/wol-website-update.sh

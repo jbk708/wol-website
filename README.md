@@ -52,3 +52,16 @@ one HEAD request per file to get exact sizes, with at most 8 connections at a ti
 directory with more than 100 entries (for example the 1,000 Bowtie2 buckets) is saved as one
 row with its file count and total size. The API reads the data directory from `WOL_DATA_DIR`
 (default: `data/` next to `backend/`).
+
+## Container
+
+The `Dockerfile` builds one image with the API and the built frontend. In the image, the API
+serves the frontend from `WOL_STATIC_DIR` (`/app/static`) and reads release data from the
+`/data` volume. To build and run it locally:
+
+```sh
+docker build -t wol-website .
+docker run --rm --read-only --tmpfs /tmp -v wol-website-data:/data -p 8080:8080 wol-website
+```
+
+Then open http://localhost:8080. To deploy to kl-remote, follow [`deploy/README.md`](deploy/README.md).

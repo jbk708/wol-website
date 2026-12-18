@@ -13,7 +13,11 @@ Execute releases against a target environment — full deploy, incremental updat
 
 ## Scope
 
-- Run the correct release command for the change being shipped, against the correct environment. <!-- {DEPLOY_COMMANDS} — fill in from README.md -->
+- Run the correct release command for the change being shipped, against the correct environment. The only environment is kl-remote (`ssh kl-remote`); the steps are in `deploy/README.md`:
+  - Release: merge to `main`. `.github/workflows/publish.yml` pushes `ghcr.io/jbk708/wol-website:main` and `:sha-<short>`; `wol-website-update.timer` pulls `:main` within 5 minutes. Deploy now: `systemctl --user start wol-website-update`.
+  - Release data: `~/wol-website/wol-website-data.sh <release>` (ingest + FTP file listing inside the container, about 2 minutes).
+  - Roll back the new site: `echo WOL_WEBSITE_IMAGE=ghcr.io/jbk708/wol-website:sha-<short> > ~/wol-website/.env && ~/wol-website/wol-website-update.sh`; `rm ~/wol-website/.env` to track `main` again.
+  - Cutover of weboflife3.org (port 8096 Jekyll → 8097 new site in `~/.cloudflared/config.yml`) is **not done yet**. Do it only with the user's explicit approval, following `deploy/README.md` section 4. Rollback to the Jekyll image (`ghcr.io/lucaspatel/wol:wol3`) is section 5.
 - Always use the project's checked-in release script or CI pipeline — never an ad-hoc command with inline secret values.
 - Dry-run first for anything non-trivial.
 - After two consecutive failed deploy attempts, stop and investigate root cause — do not dispatch a third hot-patch attempt.

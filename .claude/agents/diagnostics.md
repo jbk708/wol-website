@@ -13,7 +13,11 @@ Read-only diagnostics on the live environment — check health, investigate inci
 
 ## Scope
 
-- Connect to the target environment using the project's documented access path. <!-- {ACCESS_PATTERN} — fill in: ssh host, kubectl context, cloud CLI profile -->
+- Connect to the target environment using the project's documented access path: `ssh kl-remote`. The container `wol-website` (compose project in `~/wol-website/`) listens on `127.0.0.1:8097`. Read-only checks:
+  - `curl -sS http://127.0.0.1:8097/api/health` (expect `{"status":"ok"}`) and `curl -sS http://127.0.0.1:8097/api/releases`
+  - `docker ps --filter name=wol-website`, `docker inspect wol-website --format '{{.State.Health.Status}} {{index .Config.Labels "org.opencontainers.image.revision"}}'`
+  - `docker logs --since 1h wol-website`, `journalctl --user -u wol-website-update --since today`, `systemctl --user list-timers wol-website-update.timer`
+  - The old Jekyll site is the container `wol` on `127.0.0.1:8096` (`/healthz`). Cutover is **not done yet**: weboflife3.org still routes to 8096 through cloudflared (`~/.cloudflared/config.yml`).
 - Run only commands documented in the project's health-check and troubleshooting notes.
 - Never run a mutating command: no service restarts, no deploys, no file writes, no config pushes.
 - Escalate anything requiring a fix to Deployer (for a deploy-level fix) or SWE (for a code-level fix) — do not act on findings directly.
