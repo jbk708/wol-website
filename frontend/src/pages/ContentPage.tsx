@@ -8,7 +8,11 @@ import {
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { HttpError, fetchJson } from "../api.ts";
-import type { ContentPage as Page, TocEntry } from "../content.ts";
+import {
+  type ContentPage as Page,
+  type TocEntry,
+  takeInitialPage,
+} from "../content.ts";
 import CopyButton from "../CopyButton.tsx";
 import useDocumentTitle from "../useDocumentTitle.ts";
 import NotFound from "./NotFound.tsx";
@@ -22,7 +26,7 @@ export default function ContentPage({
   showToc?: boolean;
   children?: ReactNode;
 }) {
-  const [page, setPage] = useState<Page | null>(null);
+  const [page, setPage] = useState<Page | null>(() => takeInitialPage(path));
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {

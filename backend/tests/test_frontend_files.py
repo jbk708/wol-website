@@ -4,12 +4,15 @@ from fastapi.testclient import TestClient
 
 from wol_website import releases_api
 from wol_website.frontend_files import FrontendMiddleware
+from wol_website.genomes import read_release
 
 INDEX = "<!doctype html><div id=root></div>"
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("WOL_DATA_DIR", str(tmp_path / "no-data"))
+    read_release.cache_clear()
     (tmp_path / "index.html").write_text(INDEX)
     (tmp_path / "assets").mkdir()
     (tmp_path / "assets" / "app.js").write_text("console.log(1)")

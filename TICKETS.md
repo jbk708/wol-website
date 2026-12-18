@@ -22,20 +22,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ---
 
-### T9: LLM and crawler friendliness
-**Description:** Point bulk-data agents at the FTP instead of scraping the site.
-
-**Deliverables:**
-- [ ] `robots.txt`: allow content pages, disallow paginated search and export endpoints, point to `llms.txt` and the sitemap
-- [ ] `llms.txt` (and `llms-full.txt`): release summary, FTP layout, direct file URLs, ID scheme, example download commands
-- [ ] `sitemap.xml` covering content, taxon, and genome detail pages
-- [ ] schema.org `Dataset` JSON-LD on the home and download pages
-- [ ] Server-rendered or prerendered HTML for content pages so non-JS crawlers can read them
-
-**Dependencies:** T6, T7
-
----
-
 ### T10: Container build and deployment
 **Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
 
@@ -96,6 +82,26 @@ and a volume for admin content (with T8; `content/` is baked into the image for 
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T9: LLM and crawler friendliness
+**Description:** Point bulk-data agents at the FTP instead of scraping the site.
+
+**Deliverables:**
+- [x] `robots.txt`: allow content pages, disallow paginated search and export endpoints, point to `llms.txt` and the sitemap
+- [x] `llms.txt` (and `llms-full.txt`): release summary, FTP layout, direct file URLs, ID scheme, example download commands
+- [x] `sitemap.xml` covering content, taxon, and genome detail pages
+- [x] schema.org `Dataset` JSON-LD on the home and download pages
+- [x] Server-rendered or prerendered HTML for content pages so non-JS crawlers can read them
+
+**Dependencies:** T6, T7
+
+**Status:** Done. `/robots.txt`, `/llms.txt`, `/llms-full.txt`, `/<page>.md`, and a sitemap index
+(`/sitemap.xml` with `/sitemaps/<n>.xml`, 50,000 URLs each, every content page, taxon and
+genome). In production the backend adds title, description, canonical, Open Graph and the page
+text to `index.html`, plus a schema.org `Dataset` on the home and downloads pages. See
+`docs/api.md`. `WOL_SITE_URL` sets the site URL.
+
+---
 
 ### T4: Genome browser UI
 **Description:** The searchable genome table and the per-genome detail page.
