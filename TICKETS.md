@@ -54,14 +54,21 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 **Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
 
 **Deliverables:**
-- [ ] Multi-stage Dockerfile (frontend build + backend), read-only root filesystem, non-root user
-- [ ] GHCR publish workflow on push to main
-- [ ] `compose.yml` + update timer on kl-remote, following `wol/deploy/`
+- [x] Multi-stage Dockerfile (frontend build + backend), read-only root filesystem, non-root user
+- [x] GHCR publish workflow on push to main
+- [x] `compose.yml` + update timer on kl-remote, following `wol/deploy/`
 - [ ] Persistent volumes for release data and admin content
-- [ ] Cutover plan with rollback to the Jekyll image
-- [ ] `.claude/agents/deployer.md` and `diagnostics.md` placeholders filled in
+- [x] Cutover plan with rollback to the Jekyll image
+- [x] `.claude/agents/deployer.md` and `diagnostics.md` placeholders filled in
 
 **Dependencies:** T4, T6, T7
+
+**Status:** Build part done; not deployed. Done: FastAPI serves the built frontend from
+`WOL_STATIC_DIR` with SPA fallback; `Dockerfile` and `.dockerignore`; `.github/workflows/publish.yml`
+(`:main` and `:sha-<short>`); `deploy/` (compose, update timer, data build script, README with
+install, data build, update, cutover, and rollback steps). Release data uses the `/data` volume.
+Remaining: first install on kl-remote, the cloudflared cutover (`deploy/README.md` section 4),
+and a volume for admin content (with T8; `content/` is baked into the image for now).
 
 ---
 
