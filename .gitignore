@@ -19,13 +19,20 @@ Thumbs.db
 *.swp
 *.swo
 
-# Build / deps (uncomment as needed for the chosen stack)
-# node_modules/
+# Build / deps
+node_modules/
 # target/
-# dist/
+dist/
 # build/
-# __pycache__/
-# *.pyc
+__pycache__/
+*.pyc
 
 # Claude Code local settings
 .claude/settings.local.json
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Release data built by the ingest (T2)
+/data/
+.claude/worktrees/

@@ -8,20 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T1: Scaffold backend, frontend, and CI
-**Description:** Set up the repo skeleton so every later ticket has a build, a test runner, and CI.
-
-**Deliverables:**
-- [ ] `backend/`: FastAPI app managed with uv, `/api/health` endpoint, pytest, ruff
-- [ ] `frontend/`: Vite + React + TypeScript, vitest, eslint, prettier, router with placeholder pages
-- [ ] Dev setup: Vite proxies `/api` to the backend; one command starts both
-- [ ] GitHub Actions: lint + test for both on every push and PR
-- [ ] README Setup section filled in; `{TEST_COMMAND}` and `{LINT_COMMANDS}` filled in `.claude/agents/QA.md`
-
-**Dependencies:** none
-
----
-
 ### T2: Release data ingest
 **Description:** A script that builds versioned Parquet tables from one FTP release, for the API to query with DuckDB.
 
@@ -187,3 +173,15 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T1: Scaffold backend, frontend, and CI
+**Description:** Set up the repo skeleton so every later ticket has a build, a test runner, and CI.
+
+**Deliverables:**
+- [x] `backend/`: FastAPI app managed with uv, `/api/health` endpoint, pytest, ruff
+- [x] `frontend/`: Vite + React + TypeScript, vitest, eslint, prettier, router with placeholder pages
+- [x] Dev setup: Vite proxies `/api` to the backend; one command starts both
+- [x] GitHub Actions: lint + test for both on every push and PR
+- [x] README Setup section filled in; `{TEST_COMMAND}` and `{LINT_COMMANDS}` filled in `.claude/agents/QA.md`
+
+**Dependencies:** none

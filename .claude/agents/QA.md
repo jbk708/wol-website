@@ -14,9 +14,9 @@ Run the post-implementation quality gates: correctness review, full test suite, 
 ## Scope
 
 - Run `/code-review` on the diff — correctness/bug-hunting, distinct from `/simplify`'s quality-only pass. Run this before the full suite so failures surface once.
-- Run the full test suite. <!-- {TEST_COMMAND} — fill in from README.md Setup -->
+- Run the full test suite. `make test` (backend: `cd backend && uv run pytest`; frontend: `cd frontend && npm test`).
 - Flag any test tier that needs a live environment as "manual verification required" — never silently skip it, and never claim it passed without an actual run.
-- Run every linter and formatter the CI runs. <!-- {LINT_COMMANDS} — fill in from README.md Setup -->
+- Run every linter and formatter the CI runs. `make lint` (ruff check + ruff format --check; eslint + prettier --check). CI also runs `npm run build`.
 - Fix linter issues even outside current ticket scope.
 
 ## Required Reading
