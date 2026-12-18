@@ -22,18 +22,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ---
 
-### T5: Taxonomy browser
-**Description:** Navigate the WoL3 taxonomy from domain to species with genome counts.
-
-**Deliverables:**
-- [ ] `GET /api/taxonomy/{rank}/{name}`: children with counts, parent lineage
-- [ ] Tree / drill-down UI; each taxon links to a pre-filtered genome search
-- [ ] Taxon pages show representative genomes
-
-**Dependencies:** T3
-
----
-
 ### T8: Admin access and content editing
 **Description:** Let a small set of lab admins update site content without a code change.
 
@@ -115,6 +103,18 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T5: Taxonomy browser
+**Description:** Navigate the WoL3 taxonomy from domain to species with genome counts.
+
+**Deliverables:**
+- [x] `GET /api/taxonomy/{rank}/{name}`: children with counts, parent lineage
+- [x] Tree / drill-down UI; each taxon links to a pre-filtered genome search
+- [x] Taxon pages show representative genomes
+
+**Dependencies:** T3
+
+---
 
 ### T7: Content pages and manuals
 **Description:** Port the WoL3 docs from the Jekyll site and write the user manuals.
