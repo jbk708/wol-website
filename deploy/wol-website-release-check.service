@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild the WoL3 website data when the FTP site has a new or changed release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# docker exec starts processes with umask 0000; 022 keeps the data files read-only to others.
+ExecStart=docker exec wol-website sh -c 'umask 022 && exec python -m wol_website.release_check --out /data'

@@ -172,14 +172,19 @@ def make_client() -> httpx.AsyncClient:
     )
 
 
+async def read_listing(client: httpx.AsyncClient, release: str) -> dict:
+    base_url = f"{FTP_ROOT}{release}/"
+    entries = await crawl(client, base_url)
+    crawled_at = datetime.now(UTC).isoformat(timespec="seconds")
+    return build_listing(release, base_url, entries, crawled_at)
+
+
 async def crawl_releases(releases: list[str] | None, out_dir: Path) -> None:
     async with make_client() as client:
         for release in releases or await read_releases(client):
-            base_url = f"{FTP_ROOT}{release}/"
-            entries = await crawl(client, base_url)
-            crawled_at = datetime.now(UTC).isoformat(timespec="seconds")
-            target = write_listing(out_dir, build_listing(release, base_url, entries, crawled_at))
-            print(f"{release}: {len(entries)} entries crawled, wrote {target}")
+            listing = await read_listing(client, release)
+            target = write_listing(out_dir, listing)
+            print(f"{release}: {len(listing['entries'])} listed entries, wrote {target}")
 
 
 def main() -> None:

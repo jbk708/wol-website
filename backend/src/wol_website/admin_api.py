@@ -17,8 +17,9 @@ from wol_website.content import (
     render_page,
     save_page,
 )
-from wol_website.genomes import find_live_release, list_release_names, read_pinned_release
-from wol_website.releases_api import data_dir
+from wol_website.genomes import find_live_release, read_pinned_release
+from wol_website.release_check import read_state
+from wol_website.releases_api import data_dir, list_releases
 from wol_website.settings import update_setting
 
 PAGE_PATH_HELP = "Use lowercase letters, digits, and hyphens, with '/' between folders."
@@ -102,12 +103,17 @@ def read_release_settings() -> dict:
     return {
         "pinned": read_pinned_release(),
         "live": live.name if live else None,
-        "releases": list_release_names(root),
+        "releases": list_releases(root),
     }
+
+
+@router.get("/release-status")
+def read_release_status() -> dict:
+    return read_state(data_dir())
 
 
 @router.put("/release", status_code=204)
 def update_pinned_release(pin: PinRequest) -> None:
-    if pin.release is not None and pin.release not in list_release_names(data_dir()):
+    if pin.release is not None and pin.release not in list_releases(data_dir()):
         raise HTTPException(422, f"Unknown release {pin.release}")
     update_setting("pinned_release", pin.release)

@@ -6,6 +6,8 @@ push to main ─▶ GitHub Actions (publish.yml) ─▶ ghcr.io/jbk708/wol-websi
 kl-remote: wol-website-update.timer (every 5 min) ── docker compose pull / up -d
                                                         │
 Internet ─▶ Cloudflare (weboflife3.org) ─▶ cloudflared tunnel qiita-explore ─▶ 127.0.0.1:8097 ─▶ wol-website
+
+kl-remote: wol-website-release-check.timer (every 6 h) ── docker exec wol-website release_check ─▶ /data
 ```
 
 The new site runs next to the old Jekyll site. The Jekyll container `wol` (from `~/wol/`) keeps
@@ -49,7 +51,9 @@ Run steps 1 to 3 on your laptop, from the root of this repo. Run the other steps
 3. Copy the files:
    ```sh
    scp deploy/compose.yml deploy/wol-website-update.sh deploy/wol-website-data.sh kl-remote:wol-website/
-   scp deploy/wol-website-update.service deploy/wol-website-update.timer kl-remote:.config/systemd/user/
+   scp deploy/wol-website-update.service deploy/wol-website-update.timer \
+       deploy/wol-website-release-check.service deploy/wol-website-release-check.timer \
+       kl-remote:.config/systemd/user/
    ```
 4. Check that port 8097 is free. Expect no output:
    ```sh
@@ -74,27 +78,134 @@ Run steps 1 to 3 on your laptop, from the root of this repo. Run the other steps
    ```
    Expect one line with the next run time.
 
-## 2. Build the release data
+## 2. Release data and the release check
 
-The site has no release data after the first install. Build it once. Run the same command again
-to refresh the data, for example after the FTP release changes (T13 will automate this).
+The site has no release data after the first install. The release check builds it. The release
+check is a small program in the container (`python -m wol_website.release_check`). It does this:
 
-1. Build the data for one release (default `wol3_rc4_ftp`). This takes about 2 minutes:
+1. It reads the list of releases on the FTP site (https://ftp.microbio.me/wol3/). A release is a
+   directory with a `version.txt` file.
+2. It compares each `version.txt` with the copy from the last successful build. The copies are in
+   `/data/release_state.json`.
+3. For each new release, and each release whose `version.txt` changed, it builds the data: the
+   genome table (`genomes.parquet`, `manifest.json`) and the file list (`files.json`).
+4. It writes the result to `/data/release_state.json`: the time of the check, the time of the
+   last build of each release, and any error.
+
+A timer runs the check every 6 hours. The site uses the newest release (latest `date` in
+`version.txt`, then highest version number), unless an admin pinned a release on `/admin`.
+The site uses new data at the next request. No restart is needed.
+
+If a build fails, the old data of that release stays live. The check records the error and tries
+again at the next run. Only one check runs at a time. A second check that starts while one runs
+prints `skipped: another release check holds /data/.release_check.lock` and stops.
+
+### 2.1 Install the release check
+
+Run these steps on kl-remote, after section 1.
+
+1. Run the first check by hand. This builds every release and takes about 2 minutes per release:
    ```sh
-   ~/wol-website/wol-website-data.sh wol3_rc4_ftp
+   systemctl --user daemon-reload
+   systemctl --user start wol-website-release-check
+   journalctl --user -u wol-website-release-check --since today --no-pager
    ```
-   Expect two lines:
+   Expect these lines in the log:
    ```
-   wrote /data/wol3_rc4_ftp in 10.0 s
-   wol3_rc4_ftp: 8139 entries crawled, wrote /data/wol3_rc4_ftp/files.json
+   wol3_rc4_ftp: rebuilding
+   wol3_rc4_ftp: rebuilt
+   checked 1 releases, state in /data/release_state.json
    ```
+   The `start` command waits until the check ends.
 2. Check that the API sees the release. Expect `{"releases":["wol3_rc4_ftp"]}`:
    ```sh
    curl -sS http://127.0.0.1:8097/api/releases
    ```
+3. Start the timer:
+   ```sh
+   systemctl --user enable --now wol-website-release-check.timer
+   systemctl --user list-timers wol-website-release-check.timer
+   ```
+   Expect one line with the next run time.
 
-The data stays in the volume when the container is updated or recreated. A failed build leaves
-the old data in place.
+### 2.2 Run a check by hand
+
+```sh
+systemctl --user start wol-website-release-check
+journalctl --user -u wol-website-release-check --since today --no-pager
+```
+
+When nothing changed on the FTP site, the check takes less than one second. Expect only the line
+`checked 1 releases, state in /data/release_state.json`.
+
+### 2.3 Read the status
+
+On the website: sign in on `/admin`. The "Default release" section shows the last check, the
+last build of each release, and any error.
+
+On kl-remote:
+```sh
+docker exec wol-website cat /data/release_state.json
+```
+Expect JSON like this. `error` is `null` when there is no problem:
+```json
+{
+  "checked_at": "2026-12-18T20:08:21+00:00",
+  "error": null,
+  "releases": {
+    "wol3_rc4_ftp": {
+      "checked_at": "2026-12-18T20:08:21+00:00",
+      "version_txt": "version: 3.0.0-rc.4\n...",
+      "rebuilt_at": "2026-12-18T20:08:21+00:00",
+      "error": null
+    }
+  }
+}
+```
+
+- `checked_at` (top level): the time of the last check.
+- `error` (top level): the check could not read the FTP site.
+- `rebuilt_at`: the time of the last successful build of that release.
+- `error` and `failed_at` (in a release): the last build failed, and when.
+
+### 2.4 When a check fails
+
+A failed check marks the service as failed. The old data stays live.
+
+1. Read the error:
+   ```sh
+   systemctl --user status wol-website-release-check --no-pager
+   journalctl --user -u wol-website-release-check --since "-1 day" --no-pager
+   ```
+2. Find the cause in the last lines of the log:
+   - `Could not read the FTP site`: the FTP site or the network is down. Check
+     `curl -sI https://ftp.microbio.me/wol3/`. Expect `HTTP/1.1 200 OK`. The next check tries
+     again. You do not need to do anything else.
+   - `HTTPStatusError: 404` for a release: a file the build needs is missing from the release.
+     Ask the release maintainers to add it.
+   - `ValueError: version.txt says ... genomes, found ...` or `... lack a valid lineage`: the
+     release files do not agree. Ask the release maintainers to fix the release.
+   - `Error response from daemon: container ... is not running`: the container is down. Start it
+     with `~/wol-website/wol-website-update.sh`.
+3. After the fix, run a check by hand (section 2.2). Expect no error in the log, and
+   `"error": null` in the status.
+
+To keep the site on a known good release while you fix a problem, pin that release on `/admin`.
+
+### 2.5 Rebuild one release now
+
+The check rebuilds a release only when its `version.txt` changes. To rebuild a release without a
+change, for example after a fix in the build code, run:
+```sh
+~/wol-website/wol-website-data.sh wol3_rc4_ftp
+```
+Expect two lines:
+```
+wrote /data/wol3_rc4_ftp in 10.0 s
+wol3_rc4_ftp: 139 listed entries, wrote /data/wol3_rc4_ftp/files.json
+```
+Do not run this while a release check runs. Check with
+`systemctl --user is-active wol-website-release-check`: expect `inactive`.
 
 ## 3. Update
 
@@ -282,7 +393,11 @@ cd ~/wol-website && docker compose down && docker volume rm wol-website_content 
 | Container log | `docker logs --since 1h wol-website` |
 | Update log | `journalctl --user -u wol-website-update --since today` |
 | Deploy now | `systemctl --user start wol-website-update` |
-| Refresh data | `~/wol-website/wol-website-data.sh wol3_rc4_ftp` |
+| Check for new releases now | `systemctl --user start wol-website-release-check` |
+| Release check log | `journalctl --user -u wol-website-release-check --since today` |
+| Release check status | `docker exec wol-website cat /data/release_state.json` |
+| Rebuild one release | `~/wol-website/wol-website-data.sh wol3_rc4_ftp` |
 | Pause updates | `systemctl --user stop wol-website-update.timer` |
+| Pause release checks | `systemctl --user stop wol-website-release-check.timer` |
 | Admin sign-in on? | `curl -sS http://127.0.0.1:8097/api/auth/me` |
 | Live release | `curl -sS http://127.0.0.1:8097/api/release \| grep -o '"name":"[^"]*","pinned":[a-z]*'` |

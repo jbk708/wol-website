@@ -27,6 +27,7 @@ ADMIN_REQUESTS = {
     ("PUT", "/api/admin/announcement"): ("PUT", "/api/admin/announcement", {"text": "Hi"}),
     ("GET", "/api/admin/release"): ("GET", "/api/admin/release", None),
     ("PUT", "/api/admin/release"): ("PUT", "/api/admin/release", {"release": None}),
+    ("GET", "/api/admin/release-status"): ("GET", "/api/admin/release-status", None),
 }
 
 
@@ -272,3 +273,21 @@ def test_a_pin_to_a_deleted_release_serves_the_newest(admin, releases):
     admin.put("/api/admin/release", json={"release": "wol3_rc4_ftp"})
     (releases / "wol3_rc4_ftp" / "manifest.json").unlink()
     assert TestClient(app).get("/api/release").json()["name"] == "wol3_rc5_ftp"
+
+
+def test_release_status_is_empty_before_the_first_check(admin, site_dirs):
+    assert admin.get("/api/admin/release-status").json() == {
+        "checked_at": None,
+        "error": None,
+        "releases": {},
+    }
+
+
+def test_release_status_returns_the_state_file(admin, site_dirs):
+    state = {
+        "checked_at": "2026-12-18T06:00:00+00:00",
+        "error": None,
+        "releases": {"wol3_rc4_ftp": {"error": "HTTPStatusError: 500", "failed_at": "x"}},
+    }
+    (site_dirs / "data" / "release_state.json").write_text(json.dumps(state))
+    assert admin.get("/api/admin/release-status").json() == state

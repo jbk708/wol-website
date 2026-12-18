@@ -51,23 +51,30 @@ and a volume for admin content (with T8; `content/` is baked into the image for 
 
 ---
 
+## Done
+
+<!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
 ### T13: Automatic rebuild on new releases
 **Description:** Detect a new or updated release on the FTP and rebuild the site data without manual steps.
 
 **Deliverables:**
-- [ ] Scheduled check (systemd timer on kl-remote) that reads the FTP `wol3/` listing and each release's `version.txt`
-- [ ] When a new release appears, or a known release's `version.txt` changes, run the T2 ingest and regenerate the T6 file listings
-- [ ] New releases become the default automatically unless an admin has pinned a release (T8)
-- [ ] A failed ingest leaves the current data live and logs the error; the admin page shows the last check, last rebuild, and any error
-- [ ] Tests cover change detection with a fake FTP listing
+- [x] Scheduled check (systemd timer on kl-remote) that reads the FTP `wol3/` listing and each release's `version.txt`
+- [x] When a new release appears, or a known release's `version.txt` changes, run the T2 ingest and regenerate the T6 file listings
+- [x] New releases become the default automatically unless an admin has pinned a release (T8)
+- [x] A failed ingest leaves the current data live and logs the error; the admin page shows the last check, last rebuild, and any error
+- [x] Tests cover change detection with a fake FTP listing
 
 **Dependencies:** T2, T6, T10
 
+**Status:** Done. `python -m wol_website.release_check --out /data` compares each FTP release's
+`version.txt` with `<data>/release_state.json` and rebuilds new or changed releases (ingest, then
+file listing). A failed build keeps the old data and records the error. A lock file (`flock`)
+allows one run at a time. Releases sort by manifest date, then version (rc.10 after rc.4),
+everywhere. `wol-website-release-check.timer` runs it every 6 hours on kl-remote. The admin page
+shows `GET /api/admin/release-status`. See `deploy/README.md`, section 2.
+
 ---
-
-## Done
-
-<!-- Move tickets here once merged. Keep the T{N} prefix. -->
 
 ### T8: Admin access and content editing
 **Description:** Let a small set of lab admins update site content without a code change.

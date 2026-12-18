@@ -1,3 +1,4 @@
+import json
 import shutil
 from pathlib import Path
 
@@ -17,16 +18,31 @@ def data_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
-def add_release(data_dir: Path, name: str) -> None:
+def add_release(data_dir: Path, name: str, date: str = "2026-09-14", version: str = "3") -> None:
     (data_dir / name).mkdir()
     shutil.copy(FILES_JSON, data_dir / name / "files.json")
+    manifest = {"date": date, "version": version}
+    (data_dir / name / "manifest.json").write_text(json.dumps(manifest))
 
 
-def test_releases_lists_data_subdirectories_sorted(data_dir):
-    add_release(data_dir, "wol3_rc5_ftp")
-    add_release(data_dir, "wol3_rc4_ftp")
+def test_releases_lists_releases_oldest_first(data_dir):
+    add_release(data_dir, "wol3_rc5_ftp", "2026-12-01")
+    add_release(data_dir, "wol3_rc4_ftp", "2026-09-14")
     (data_dir / "notes.txt").write_text("not a release")
+    (data_dir / "settings").mkdir()
     assert client.get("/api/releases").json() == {"releases": ["wol3_rc4_ftp", "wol3_rc5_ftp"]}
+
+
+def test_releases_sort_rc10_after_rc4(data_dir):
+    add_release(data_dir, "wol3_rc10_ftp", version="3.0.0-rc.10")
+    add_release(data_dir, "wol3_rc4_ftp", version="3.0.0-rc.4")
+    assert client.get("/api/releases").json() == {"releases": ["wol3_rc4_ftp", "wol3_rc10_ftp"]}
+
+
+def test_releases_sort_by_date_before_version(data_dir):
+    add_release(data_dir, "wol3_rc10_ftp", "2026-01-01", "3.0.0-rc.10")
+    add_release(data_dir, "wol3_rc4_ftp", "2026-09-14", "3.0.0-rc.4")
+    assert client.get("/api/releases").json() == {"releases": ["wol3_rc10_ftp", "wol3_rc4_ftp"]}
 
 
 def test_releases_is_empty_without_data_dir(tmp_path, monkeypatch):
@@ -46,7 +62,8 @@ def test_release_files_404_for_unknown_release(data_dir):
 
 
 def test_release_files_404_without_files_json(data_dir):
-    (data_dir / "wol3_rc4_ftp").mkdir()
+    add_release(data_dir, "wol3_rc4_ftp")
+    (data_dir / "wol3_rc4_ftp" / "files.json").unlink()
     assert client.get("/api/releases/wol3_rc4_ftp/files").status_code == 404
 
 
