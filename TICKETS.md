@@ -8,20 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T3: Genome search API
-**Description:** Query endpoints for genome metadata search.
-
-**Deliverables:**
-- [ ] `GET /api/genomes`: free-text search (genome ID, NCBI accession, taxon name), filters on any rank and QC ranges (completeness, contamination, length, etc.), sort, pagination
-- [ ] `GET /api/genomes/{id}`: full record with lineage and FTP links
-- [ ] `GET /api/genomes/export`: TSV/CSV of the current query result
-- [ ] `GET /api/release`: release manifest and summary counts
-- [ ] Response times under 300 ms on the full 196k-row table
-
-**Dependencies:** T2
-
----
-
 ### T4: Genome browser UI
 **Description:** The searchable genome table and the per-genome detail page.
 
@@ -145,6 +131,21 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T3: Genome search API
+**Description:** Query endpoints for genome metadata search.
+
+**Deliverables:**
+- [x] `GET /api/genomes`: free-text search (genome ID, NCBI accession, taxon name), filters on any rank and QC ranges (completeness, contamination, length, etc.), sort, pagination
+- [x] `GET /api/genomes/{id}`: full record with lineage and FTP links
+- [x] `GET /api/genomes/export`: TSV/CSV of the current query result
+- [x] `GET /api/release`: release manifest and summary counts
+- [x] `GET /api/genomes/facets` and `GET /api/genomes/suggest` for the T4 sidebar and search bar
+- [x] Response times under 300 ms on the full 196k-row table (see `docs/api.md`)
+
+**Dependencies:** T2
+
+---
 
 ### T6: Download page
 **Description:** A guide to every file in the FTP release, so users don't have to browse a raw directory listing.

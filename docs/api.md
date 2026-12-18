@@ -1,0 +1,111 @@
+# Genome API
+
+This page describes the genome endpoints (T3). The code is in `backend/src/wol_website/genomes.py`.
+Interactive docs are at `/api/docs` while the backend runs.
+
+## Data
+
+- The API serves the newest release in the data directory. "Newest" means the latest `date` in `manifest.json`.
+- The data directory is `WOL_DATA_DIR`. The default is `data/` at the repository root.
+- At the first request, the backend loads `genomes.parquet` into an in-memory DuckDB database (about 0.5 s).
+  Restart the backend to serve a new ingest.
+- Each request uses its own DuckDB cursor on that database. A cursor is safe to use from one thread.
+  One shared connection is not safe for uvicorn's worker threads.
+
+## Column names
+
+The API uses the column names of `genomes.parquet` (see [metadata-columns.md](metadata-columns.md)),
+except for these columns. Their file names are awkward in URLs and JSON. Every endpoint uses the API name.
+
+| File name | API name |
+|-----------|----------|
+| `checkm2-completeness` | `checkm2_completeness` |
+| `checkm2-contamination` | `checkm2_contamination` |
+| `checkm2-quality-score` | `checkm2_quality_score` |
+| `5S_counts` | `rrna_5s_count` |
+| `16S_counts` | `rrna_16s_count` |
+| `23S_counts` | `rrna_23s_count` |
+
+The mapping is `API_NAMES` in `genomes.py`.
+
+## Filters
+
+`/api/genomes`, `/api/genomes/export` and `/api/genomes/facets` take the same filters. All filters combine with AND.
+
+| Parameter | Match |
+|-----------|-------|
+| `q` | Text. Case-insensitive substring of `genome_id`, `assembly_accession`, `organism_name`, or any rank name. |
+| `domain`, `phylum`, `class`, `order`, `family`, `genus`, `species` | Exact rank name (case-sensitive). |
+| `assembly_level`, `source`, `refseq_category` | Exact value. Repeat the parameter to match any of several values. |
+| `in_wol2` | `true` or `false`. |
+| `min_<column>`, `max_<column>` | Inclusive range. Genomes with a null value never match. |
+
+Range columns: `checkm2_completeness`, `checkm2_contamination`, `checkm2_quality_score`,
+`fcs_fraction_contaminated`, `genome_length`, `genome_size_ungapped`, `gc_percent`, `contig_count`,
+`scaffold_count`, `replicon_count`, `total_gene_count`, `protein_coding_gene_count`, `marker_gene_cts`,
+`rrna_5s_count`, `rrna_16s_count`, `rrna_23s_count`.
+
+Example: `/api/genomes?phylum=Bacillota&min_checkm2_completeness=90&assembly_level=Contig&assembly_level=Scaffold`
+
+## Endpoints
+
+### `GET /api/release`
+
+The release manifest without the column list: `name` (directory), `version`, `release`, `date`,
+`source_url`, `genome_count`, `rank_counts`, `ingested_at`.
+
+### `GET /api/genomes`
+
+Search. Takes the filters and:
+
+- `sort`: any column name. Default `genome_id`. An unknown name returns 422.
+- `direction`: `asc` (default) or `desc`. Nulls sort last. Ties sort by `genome_id`.
+  The name is `direction`, not `order`, because `order` is the rank filter.
+- `page`: from 1. A page past the end returns no rows.
+- `page_size`: 1 to 500. Default 50.
+- `columns`: repeat to choose columns, in this order. Default: all columns.
+
+Response: `{"total": 1508, "page": 1, "page_size": 50, "rows": [{...}]}`
+
+### `GET /api/genomes/{genome_id}`
+
+One genome. The ID must match `^[GH]\d{9}$` (else 422). An unknown ID returns 404.
+
+Response: `genome` (all columns), `lineage` (7 items of `{rank, name}`; `name` is null for an empty rank),
+`links.ncbi_assembly` (NCBI Datasets page), and `links.release_files` (release-wide FTP files that hold this genome's row).
+
+### `GET /api/genomes/export`
+
+The search result as a file. Takes the filters, `sort`, `direction`, `columns`, and `format` (`tsv` or `csv`, default `tsv`).
+The response streams all matching rows. There is no row limit: the full table is about 196,000 rows
+(144 MB as TSV, about 5 s), and memory use stays flat. Null values are empty cells.
+
+### `GET /api/genomes/facets`
+
+Value counts for the sidebar, under the current filters. Keys: `assembly_level`, `source`,
+`refseq_category`, `in_wol2`, and each rank. Each key holds `[{value, count}]`, largest count first.
+Ranks show the top 20 values. Null values are not counted.
+Each facet ignores its own filter, so the sidebar can still show the other values of that facet.
+
+### `GET /api/genomes/suggest?q=`
+
+Up to 10 suggestions for the search bar: `[{kind, value, rank, genome_count}]`.
+
+- `kind: "genome"`: `q` is the start of a genome ID (for example `G0000058`). `rank` and `genome_count` are null.
+- `kind: "taxon"`: a rank name that contains `q`. Names that start with `q` come first, then larger taxa.
+
+## Speed
+
+Measured on `wol3_rc4` (196,062 genomes) with 40 requests each, through the FastAPI test client:
+
+| Query | p50 | p95 |
+|-------|----:|----:|
+| `/api/genomes` (no filters) | 32 ms | 34 ms |
+| `/api/genomes?q=escherichia` | 78 ms | 100 ms |
+| `/api/genomes?q=bact&sort=genome_length&direction=desc` | 56 ms | 66 ms |
+| `/api/genomes?phylum=…&min_checkm2_completeness=90&max_checkm2_contamination=5&sort=checkm2_quality_score` | 41 ms | 45 ms |
+| `/api/genomes?sort=organism_name&page=3000` | 227 ms | 252 ms |
+| `/api/genomes/facets` | 125 ms | 156 ms |
+| `/api/genomes/facets?q=coli&min_genome_length=1000000` | 105 ms | 126 ms |
+| `/api/genomes/suggest?q=esch` | 25 ms | 28 ms |
+| `/api/genomes/G000005825` | 18 ms | 20 ms |
