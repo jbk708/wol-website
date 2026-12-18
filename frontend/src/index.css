@@ -1,13 +1,15 @@
 body {
   margin: 0 auto;
-  max-width: 60rem;
+  max-width: 70rem;
   padding: 0 1rem;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
 header nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid #ccc;
@@ -174,4 +176,181 @@ td {
 
 td.count {
   min-width: 10rem;
+}
+
+.help {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.search-box {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.search-box label {
+  display: block;
+}
+
+.search-box input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.search-box ul {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #ccc;
+}
+
+.search-box li {
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+.search-box li[aria-selected="true"],
+.search-box li:hover {
+  background: #e8eefc;
+}
+
+.genome-browser {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.genome-filters {
+  flex: 0 0 13rem;
+}
+
+.genome-results {
+  flex: 1;
+  min-width: 0;
+}
+
+.genome-filters summary {
+  cursor: pointer;
+}
+
+.genome-filters h2 {
+  display: inline;
+  margin: 0;
+}
+
+.filter-field,
+.checkbox {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.filter-field select {
+  display: block;
+  width: 100%;
+}
+
+.genome-filters fieldset {
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #ddd;
+}
+
+.range-filters label {
+  display: inline-block;
+  margin-right: 0.5rem;
+}
+
+.range-filters input {
+  width: 5.5rem;
+}
+
+.results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.results-bar p {
+  margin: 0;
+  font-weight: bold;
+}
+
+.column-picker {
+  position: relative;
+}
+
+.column-picker[open] {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  flex-basis: 100%;
+}
+
+.column-picker .checkbox {
+  display: inline-block;
+  margin-right: 1rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  font-size: 0.9rem;
+}
+
+.sort-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pagination {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.lineage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fields div {
+  display: flex;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.fields dt {
+  flex: 0 0 40%;
+  font-weight: bold;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 45rem) {
+  .genome-browser {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .genome-filters {
+    flex-basis: auto;
+  }
 }
