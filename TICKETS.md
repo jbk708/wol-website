@@ -8,20 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T8: Admin access and content editing
-**Description:** Let a small set of lab admins update site content without a code change.
-
-**Deliverables:**
-- [ ] GitHub OAuth; admins come from an allowlist of GitHub usernames in config (`jbk708`, `sherlyn99`)
-- [ ] Admin UI to edit content pages (markdown + live preview) and a site-wide announcement banner
-- [ ] Admin action to pin the default release or roll back to an earlier one (overrides T13's auto-switch)
-- [ ] Content stored on a persistent volume, with an edit history
-- [ ] Tests cover authorization (non-admins are rejected on every admin route)
-
-**Dependencies:** T7
-
----
-
 ### T10: Container build and deployment
 **Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
 
@@ -82,6 +68,20 @@ and a volume for admin content (with T8; `content/` is baked into the image for 
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T8: Admin access and content editing
+**Description:** Let a small set of lab admins update site content without a code change.
+
+**Deliverables:**
+- [x] GitHub OAuth; admins come from an allowlist of GitHub usernames in config (`jbk708`, `sherlyn99`)
+- [x] Admin UI to edit content pages (markdown + live preview) and a site-wide announcement banner
+- [x] Admin action to pin the default release or roll back to an earlier one (overrides T13's auto-switch)
+- [x] Content stored on a persistent volume, with an edit history
+- [x] Tests cover authorization (non-admins are rejected on every admin route)
+
+**Dependencies:** T7
+
+---
 
 ### T9: LLM and crawler friendliness
 **Description:** Point bulk-data agents at the FTP instead of scraping the site.

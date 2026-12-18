@@ -4,6 +4,9 @@
 # ghcr.io/jbk708/wol-website:main, and wol-website-update.timer pulls it every 5 minutes.
 # To freeze a version, set WOL_WEBSITE_IMAGE=ghcr.io/jbk708/wol-website:sha-<commit> in
 # ~/wol-website/.env.
+#
+# Admin sign-in reads GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and WOL_SESSION_SECRET from
+# ~/wol-website/admin.env (mode 600, never in git). Without that file, admin sign-in is off.
 
 name: wol-website
 
@@ -25,8 +28,14 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    environment:
+      WOL_ADMINS: ${WOL_ADMINS:-jbk708,sherlyn99}
+    env_file:
+      - path: ./admin.env
+        required: false
     volumes:
       - data:/data
+      - content:/content
     logging:
       driver: json-file
       options:
@@ -35,3 +44,4 @@ services:
 
 volumes:
   data:
+  content:

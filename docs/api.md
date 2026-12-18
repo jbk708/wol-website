@@ -5,10 +5,14 @@ Interactive docs are at `/api/docs` while the backend runs.
 
 ## Data
 
-- The API serves the newest release in the data directory. "Newest" means the latest `date` in `manifest.json`.
+- The API serves the live release. This is the release an admin pinned on `/admin`, or else the
+  newest release in the data directory. "Newest" means the latest `date` in `manifest.json`.
+  The pin is `pinned_release` in `<WOL_DATA_DIR>/settings.json`.
 - The data directory is `WOL_DATA_DIR`. The default is `data/` at the repository root.
 - At the first request, the backend loads `genomes.parquet` into an in-memory DuckDB database (about 0.5 s).
-  Restart the backend to serve a new ingest.
+  Each request checks which release is live and the time of its `manifest.json`. When either one
+  changes (a new pin, a new release, or a new ingest of the same release), the next request loads
+  the new data. No restart is needed, and the ingest does not need to tell the backend.
 - Each request uses its own DuckDB cursor on that database. A cursor is safe to use from one thread.
   One shared connection is not safe for uvicorn's worker threads.
 
@@ -51,8 +55,9 @@ Example: `/api/genomes?phylum=Bacillota&min_checkm2_completeness=90&assembly_lev
 
 ### `GET /api/release`
 
-The release manifest without the column list: `name` (directory), `version`, `release`, `date`,
-`source_url`, `genome_count`, `rank_counts`, `ingested_at`.
+The live release manifest without the column list: `name` (directory), `version`, `release`,
+`date`, `source_url`, `genome_count`, `rank_counts`, `ingested_at`. Also `pinned`: `true` when an
+admin pinned this release, `false` when it is the newest release.
 
 ### `GET /api/genomes`
 
@@ -170,3 +175,35 @@ description, canonical link and Open Graph tags. Content pages also get their HT
 `<div id="root">` and the page JSON in `<script id="initial-page">`, so React shows the same text
 on its first render. Genome and taxon pages get a one-paragraph summary. Unknown genomes and taxa
 return status 404. The home and downloads pages get a schema.org `Dataset` record (JSON-LD).
+
+## Admin endpoints (T8)
+
+The code is in `backend/src/wol_website/auth.py` and `admin_api.py`.
+
+Sign-in uses the GitHub OAuth web flow. OAuth means Open Authorization.
+
+| Endpoint | Use |
+|----------|-----|
+| `GET /api/auth/login` | Redirects to GitHub. Returns 503 when the OAuth settings are missing. |
+| `GET /api/auth/callback` | GitHub sends the user back here. Checks `state`, reads the GitHub login, sets the session cookie. |
+| `POST /api/auth/logout` | Clears the session cookie. |
+| `GET /api/auth/me` | `login_enabled`, `login`, `admin`, and `csrf_token` for the admin page. |
+| `GET /api/announcement` | Public. The banner text and its HTML. Both are `""` when there is no banner. |
+
+Every `/api/admin/...` endpoint returns 401 without a session and 403 for a GitHub user who is not
+in `WOL_ADMINS`. A `PUT` or `POST` also needs the header `X-CSRF-Token` with the `csrf_token`
+from `/api/auth/me`. CSRF means cross-site request forgery.
+
+| Endpoint | Use |
+|----------|-----|
+| `GET /api/admin/pages/{path}` | The markdown text of a page. |
+| `PUT /api/admin/pages/{path}` | Body `{"text": ...}`. Saves or creates a page. The front matter needs a `title`. |
+| `POST /api/admin/preview` | Body `{"text": ...}`. Renders markdown like `/api/content/{path}`. |
+| `GET /api/admin/history?path=` | Older versions of a page, newest first. |
+| `POST /api/admin/history/restore` | Body `{"path": ..., "version": ...}`. Saves that version as the page. |
+| `PUT /api/admin/announcement` | Body `{"text": ...}`. Empty text removes the banner. |
+| `GET /api/admin/release` | `pinned`, `live`, and the `releases` that have data. |
+| `PUT /api/admin/release` | Body `{"release": "wol3_rc4_ftp"}` pins a release; `{"release": null}` removes the pin. |
+
+Page paths use lowercase letters, digits, and hyphens, with `/` between folders, for example
+`manuals/alignment`. Each save keeps the old text in `<WOL_CONTENT_DIR>/.history/<path>/`.

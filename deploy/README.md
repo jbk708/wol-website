@@ -18,10 +18,19 @@ Terms used on this page:
 - **Image**: the built container, published to GHCR (GitHub Container Registry).
 - **Release data**: the Parquet tables and file lists built from one FTP release, for example
   `wol3_rc4_ftp`. They live in the Docker volume `wol-website_data`, mounted at `/data`.
+  The same volume holds `settings.json`: the announcement banner and the pinned release.
+- **Content**: the markdown pages (home, about, manuals) and their edit history. They live in
+  the Docker volume `wol-website_content`, mounted at `/content`.
 - **Cutover**: the moment weboflife3.org starts to show the new site.
 
-The container runs as a non-root user with a read-only root filesystem. Only `/data` and `/tmp`
-are writable. The pages in `content/` are part of the image for now (T8 moves them to a volume).
+The container runs as a non-root user with a read-only root filesystem. Only `/data`, `/content`
+and `/tmp` are writable.
+
+The image also holds a copy of the repo's `content/` folder in `/app/content`. On the first start,
+the content volume is empty, so the start script (`deploy/start.sh`) copies these pages into it.
+After that, the volume is the only source of the pages. Admins edit them on the `/admin` page.
+A change to `content/` in the repo does not reach the live site after the first start. See
+"Content pages" below.
 
 ## 1. First install
 
@@ -165,13 +174,104 @@ to `https://weboflife3.org/${1}`.
 
 1. Pin the image. Find commit SHAs with `git log --oneline` in this repo:
    ```sh
-   echo WOL_WEBSITE_IMAGE=ghcr.io/jbk708/wol-website:sha-<short commit> > ~/wol-website/.env
+   echo WOL_WEBSITE_IMAGE=ghcr.io/jbk708/wol-website:sha-<short commit> >> ~/wol-website/.env
    ~/wol-website/wol-website-update.sh
    ```
 2. To track `main` again:
    ```sh
-   rm ~/wol-website/.env && ~/wol-website/wol-website-update.sh
+   sed -i '/^WOL_WEBSITE_IMAGE=/d' ~/wol-website/.env && ~/wol-website/wol-website-update.sh
    ```
+
+An older image keeps the edited pages: they are in the content volume, not in the image.
+
+## 6. Admin sign-in (GitHub OAuth)
+
+Admins sign in on https://weboflife3.org/admin with their GitHub account. Terms used here:
+
+- **OAuth app**: a GitHub setting that lets this site ask GitHub "who is this user?". OAuth means
+  Open Authorization.
+- **Client ID** and **client secret**: the name and the password of the OAuth app. The client
+  secret is a secret. Never put it in git, in chat, or in a ticket.
+- **Session secret**: a random key that the site uses to sign the sign-in cookie.
+
+Admins are the GitHub users in `WOL_ADMINS`. The default is `jbk708,sherlyn99`. Case does not
+matter. Without the three secrets, the site runs, but admin sign-in is off and `/admin` says so.
+
+You must create the OAuth app yourself. Only a GitHub account owner can do this step.
+
+1. Open https://github.com/settings/applications/new while signed in to GitHub. To let the lab
+   own the app instead, use the organization's settings: Developer settings, then OAuth Apps,
+   then New OAuth App.
+2. Fill in the form:
+   - Application name: `WoL3 website admin`
+   - Homepage URL: `https://weboflife3.org`
+   - Authorization callback URL: `https://weboflife3.org/api/auth/callback`
+   - Enable Device Flow: leave it off.
+
+   Click **Register application**.
+3. On the app page, copy the **Client ID**. Click **Generate a new client secret** and copy the
+   secret. GitHub shows the secret only once.
+4. On kl-remote, create `~/wol-website/admin.env`. Only your user can read the file. The editor
+   opens an empty file; paste the two lines with your values, then save:
+   ```sh
+   umask 077 && touch ~/wol-website/admin.env && nano ~/wol-website/admin.env
+   ```
+   ```
+   GITHUB_CLIENT_ID=<client ID from step 3>
+   GITHUB_CLIENT_SECRET=<client secret from step 3>
+   ```
+5. Add a new random session secret to the same file. Expect no output:
+   ```sh
+   echo "WOL_SESSION_SECRET=$(openssl rand -hex 32)" >> ~/wol-website/admin.env
+   ```
+6. Check the file. Expect `-rw-------` and three names:
+   ```sh
+   ls -l ~/wol-website/admin.env && cut -d= -f1 ~/wol-website/admin.env
+   ```
+7. Recreate the container with the new settings:
+   ```sh
+   cd ~/wol-website && docker compose up -d
+   ```
+8. Check that sign-in is on. Expect `"login_enabled":true`:
+   ```sh
+   curl -sS http://127.0.0.1:8097/api/auth/me
+   ```
+9. Open https://weboflife3.org/admin and click **Sign in with GitHub**. GitHub asks you to allow
+   the app once. Expect the page to show "Signed in to GitHub as <your name>" and the editors.
+
+Sign-in needs the callback URL to reach this site. Before cutover (section 4), weboflife3.org
+shows the Jekyll site, so sign-in works only after cutover.
+
+**Change the admin list.** Put the full list in `~/wol-website/.env`, then recreate the container.
+The change applies to the next request, also for users who are signed in:
+```sh
+touch ~/wol-website/.env && sed -i '/^WOL_ADMINS=/d' ~/wol-website/.env
+echo "WOL_ADMINS=jbk708,sherlyn99,<new user>" >> ~/wol-website/.env
+cd ~/wol-website && docker compose up -d
+```
+
+**Sign everyone out.** Replace `WOL_SESSION_SECRET` in `admin.env` (step 5, after you delete the
+old line), then run `docker compose up -d`. A sign-in lasts at most 8 hours in any case.
+
+**A secret leaked.** On the OAuth app page, generate a new client secret and delete the old one.
+Put the new one in `admin.env`, replace the session secret too, and run `docker compose up -d`.
+
+## 7. Content pages
+
+Admins edit pages on `/admin`. Each save keeps the old text in `/content/.history/<page>/`, with
+the time and the GitHub user who saved over it. The admin page lists these versions and can
+restore one. The history is never served to the public.
+
+| Task | Command (on kl-remote) |
+| --- | --- |
+| Back up pages and history | `docker exec wol-website tar -C /content -czf - . > ~/wol-website-content-$(date +%F).tar.gz` |
+| List pages | `docker exec wol-website find /content -name '*.md' -not -path '*/.history/*'` |
+
+To replace all pages with the copy in the newest image, back up first, then delete the volume.
+This deletes every edit and the whole history:
+```sh
+cd ~/wol-website && docker compose down && docker volume rm wol-website_content && docker compose up -d
+```
 
 ## Operating
 
@@ -184,3 +284,5 @@ to `https://weboflife3.org/${1}`.
 | Deploy now | `systemctl --user start wol-website-update` |
 | Refresh data | `~/wol-website/wol-website-data.sh wol3_rc4_ftp` |
 | Pause updates | `systemctl --user stop wol-website-update.timer` |
+| Admin sign-in on? | `curl -sS http://127.0.0.1:8097/api/auth/me` |
+| Live release | `curl -sS http://127.0.0.1:8097/api/release \| grep -o '"name":"[^"]*","pinned":[a-z]*'` |

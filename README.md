@@ -38,6 +38,24 @@ make format    # fix formatting
 
 API docs are at http://localhost:5173/api/docs while `make dev` runs.
 
+## Admin sign-in on your computer
+
+The `/admin` page needs a GitHub OAuth app. Production uses its own app (see
+[`deploy/README.md`](deploy/README.md), section 6). For local work, create a second app at
+https://github.com/settings/applications/new with the callback URL
+`http://localhost:5173/api/auth/callback`. Then start the site with its settings:
+
+```sh
+export GITHUB_CLIENT_ID=<client ID> GITHUB_CLIENT_SECRET=<client secret>
+export WOL_SESSION_SECRET=$(openssl rand -hex 32) WOL_ADMINS=<your GitHub user>
+export WOL_COOKIE_SECURE=false   # the dev site uses http, not https
+make dev
+```
+
+Keep the client secret out of git and out of chat. Locally the editor changes the files in
+`content/` and keeps old versions in `content/.history/` (ignored by git). Tests do not use GitHub:
+they sign in by making a session cookie (`backend/tests/conftest.py`) or replace the GitHub client.
+
 ## Download file lists
 
 The Downloads page reads `data/<release>/files.json`. Build it from the FTP site:
@@ -56,12 +74,13 @@ row with its file count and total size. The API reads the data directory from `W
 ## Container
 
 The `Dockerfile` builds one image with the API and the built frontend. In the image, the API
-serves the frontend from `WOL_STATIC_DIR` (`/app/static`) and reads release data from the
-`/data` volume. To build and run it locally:
+serves the frontend from `WOL_STATIC_DIR` (`/app/static`), reads release data from the
+`/data` volume, and reads content pages from the `/content` volume. To build and run it locally:
 
 ```sh
 docker build -t wol-website .
-docker run --rm --read-only --tmpfs /tmp -v wol-website-data:/data -p 8080:8080 wol-website
+docker run --rm --read-only --tmpfs /tmp -v wol-website-data:/data -v wol-website-content:/content \
+    -p 8080:8080 wol-website
 ```
 
 Then open http://localhost:8080. To deploy to kl-remote, follow [`deploy/README.md`](deploy/README.md).
