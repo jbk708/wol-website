@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import type { PageVersion } from "../../admin.ts";
+import { type PageVersion, formatTime } from "../../admin.ts";
 import { fetchJson, sendJson } from "../../api.ts";
 import type { ContentPage, ContentSummary } from "../../content.ts";
 
@@ -177,10 +177,6 @@ export default function PageEditor({ csrfToken }: { csrfToken: string }) {
       )}
     </section>
   );
-}
-
-function formatTime(isoTime: string): string {
-  return new Date(isoTime).toLocaleString();
 }
 
 function History({

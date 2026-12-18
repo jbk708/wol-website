@@ -21,7 +21,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import create_model
 
 from wol_website.ingest import METADATA_TYPES, RANKS
-from wol_website.releases_api import data_dir
+from wol_website.releases_api import data_dir, list_releases
 from wol_website.settings import read_settings
 
 API_NAMES = {
@@ -102,16 +102,9 @@ class Release:
     con: duckdb.DuckDBPyConnection
 
 
-def list_release_names(root: Path) -> list[str]:
-    return sorted(path.parent.name for path in root.glob("*/manifest.json"))
-
-
 def find_latest_release(root: Path) -> Path | None:
-    manifests = [
-        (json.loads(path.read_text())["date"], path.parent.name, path.parent)
-        for path in root.glob("*/manifest.json")
-    ]
-    return max(manifests)[2] if manifests else None
+    releases = list_releases(root)
+    return root / releases[-1] if releases else None
 
 
 def read_pinned_release() -> str | None:
@@ -121,7 +114,7 @@ def read_pinned_release() -> str | None:
 def find_live_release(root: Path) -> Path | None:
     pinned = read_pinned_release()
     # A pin to a release whose data is gone falls back to the newest release, so the site stays up.
-    if pinned in list_release_names(root):
+    if pinned in list_releases(root):
         return root / pinned
     return find_latest_release(root)
 

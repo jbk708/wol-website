@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -13,10 +15,21 @@ def data_dir() -> Path:
     return Path(os.environ.get("WOL_DATA_DIR", BACKEND_DIR.parent / "data"))
 
 
+def version_key(version: str) -> tuple[int, ...]:
+    # "3.0.0-rc.10" -> (3, 0, 0, 10), so rc.10 sorts after rc.4; a plain string sort would not.
+    return tuple(int(number) for number in re.findall(r"\d+", version))
+
+
+def release_order(manifest: dict) -> tuple[str, tuple[int, ...]]:
+    return manifest["date"], version_key(manifest["version"])
+
+
 def list_releases(root: Path) -> list[str]:
-    if not root.is_dir():
-        return []
-    return sorted(p.name for p in root.iterdir() if p.is_dir())
+    """Names of the releases that have data, oldest first: by manifest date, then version."""
+    manifests = {
+        path.parent.name: json.loads(path.read_text()) for path in root.glob("*/manifest.json")
+    }
+    return sorted(manifests, key=lambda name: (release_order(manifests[name]), name))
 
 
 @router.get("")

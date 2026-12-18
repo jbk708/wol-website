@@ -17,6 +17,24 @@ export type ReleaseSettings = {
   releases: string[];
 };
 
+export type ReleaseCheck = {
+  checked_at?: string;
+  version_txt?: string;
+  rebuilt_at?: string;
+  failed_at?: string;
+  error?: string | null;
+};
+
+export type ReleaseStatus = {
+  checked_at: string | null;
+  error: string | null;
+  releases: Record<string, ReleaseCheck>;
+};
+
+export function formatTime(isoTime: string): string {
+  return new Date(isoTime).toLocaleString();
+}
+
 export type Announcement = {
   text: string;
   html: string;

@@ -38,15 +38,21 @@ def ids(result: dict) -> list[str]:
     return [row["genome_id"] for row in result["rows"]]
 
 
-def write_manifest(data_dir: Path, name: str, date: str) -> None:
+def write_manifest(data_dir: Path, name: str, date: str, version: str = "3.0.0-rc.4") -> None:
     (data_dir / name).mkdir()
-    (data_dir / name / "manifest.json").write_text(json.dumps({"date": date}))
+    (data_dir / name / "manifest.json").write_text(json.dumps({"date": date, "version": version}))
 
 
 def test_find_latest_release_uses_manifest_date(tmp_path: Path):
     write_manifest(tmp_path, "wol3_rc9_ftp", "2026-01-01")
     write_manifest(tmp_path, "wol3_rc4_ftp", "2026-09-14")
     assert find_latest_release(tmp_path) == tmp_path / "wol3_rc4_ftp"
+
+
+def test_find_latest_release_breaks_date_ties_by_version(tmp_path: Path):
+    write_manifest(tmp_path, "wol3_rc10_ftp", "2026-09-14", "3.0.0-rc.10")
+    write_manifest(tmp_path, "wol3_rc4_ftp", "2026-09-14", "3.0.0-rc.4")
+    assert find_latest_release(tmp_path) == tmp_path / "wol3_rc10_ftp"
 
 
 def test_find_latest_release_is_none_for_empty_dir(tmp_path: Path):

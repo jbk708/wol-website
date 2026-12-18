@@ -180,6 +180,14 @@ def test_ingest_replaces_an_existing_release(tmp_path: Path):
     assert [p.name for p in tmp_path.iterdir()] == [RELEASE]
 
 
+def test_ingest_keeps_the_file_listing_of_the_release(tmp_path: Path):
+    (tmp_path / RELEASE).mkdir()
+    (tmp_path / RELEASE / "files.json").write_text('{"entries": []}')
+    with fixture_client() as client:
+        ingest(client, BASE_URL, RELEASE, tmp_path)
+    assert (tmp_path / RELEASE / "files.json").read_text() == '{"entries": []}'
+
+
 @pytest.mark.parametrize("broken_file", ["version.txt", "taxonomy/taxonomy.txt"])
 def test_failed_download_leaves_existing_release_unchanged(tmp_path: Path, broken_file: str):
     live = tmp_path / RELEASE

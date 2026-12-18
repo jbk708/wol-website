@@ -44,6 +44,19 @@ function stubFetch(me: Me) {
         live: "wol3_rc4_ftp",
         releases: ["wol3_rc4_ftp"],
       },
+      "/api/admin/release-status": {
+        checked_at: "2026-12-18T06:00:00+00:00",
+        error: null,
+        releases: {
+          wol3_rc4_ftp: {
+            checked_at: "2026-12-18T06:00:00+00:00",
+            version_txt: "version: 3.0.0-rc.4\n",
+            rebuilt_at: "2026-12-01T06:00:00+00:00",
+            failed_at: "2026-12-18T06:01:00+00:00",
+            error: "HTTPStatusError: 500 Internal Server Error",
+          },
+        },
+      },
     };
     return bodies[url] ? respond(bodies[url]) : respond({}, 404);
   });
@@ -158,6 +171,18 @@ describe("Admin", () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       release: "wol3_rc4_ftp",
     });
+  });
+
+  it("shows the last release check and a failed rebuild", async () => {
+    stubFetch(admin);
+    renderAdmin();
+    expect(await screen.findByText(/^Last check: /)).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /wol3_rc4_ftp/ });
+    expect(row).toHaveTextContent("The rebuild failed");
+    expect(row).toHaveTextContent("HTTPStatusError: 500");
+    expect(row).toHaveTextContent(
+      "The site still uses the data from the last rebuild.",
+    );
   });
 
   it("saves the announcement banner", async () => {

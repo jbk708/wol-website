@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the WoL3 FTP site for new releases every 6 hours
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=6h
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

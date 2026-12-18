@@ -245,6 +245,13 @@ def replace_dir(staged: Path, target: Path, backup: Path) -> None:
         raise
 
 
+def keep_file_listing(target: Path, staged: Path) -> None:
+    # The file listing (ftp_listing.py) is built separately; carry it over so the swap
+    # does not leave the release without one.
+    if (target / "files.json").is_file():
+        shutil.copy2(target / "files.json", staged / "files.json")
+
+
 def ingest(client: httpx.Client, base_url: str, release: str, out: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     target = out / release
@@ -253,6 +260,7 @@ def ingest(client: httpx.Client, base_url: str, release: str, out: Path) -> Path
     try:
         download_release(client, release_url, work / "source")
         create_release_dir(work / "source", release_url, work / release)
+        keep_file_listing(target, work / release)
         replace_dir(work / release, target, work / "previous")
     finally:
         shutil.rmtree(work)

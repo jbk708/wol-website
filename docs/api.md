@@ -6,8 +6,13 @@ Interactive docs are at `/api/docs` while the backend runs.
 ## Data
 
 - The API serves the live release. This is the release an admin pinned on `/admin`, or else the
-  newest release in the data directory. "Newest" means the latest `date` in `manifest.json`.
+  newest release in the data directory. A release is a directory with a `manifest.json`.
+  Releases sort by the `date` in `manifest.json`, then by the numbers in `version`, so
+  `3.0.0-rc.10` comes after `3.0.0-rc.4`. "Newest" is the last one. The code is
+  `list_releases` in `releases_api.py`, and every endpoint uses it.
   The pin is `pinned_release` in `<WOL_DATA_DIR>/settings.json`.
+- The release check (`release_check.py`, T13) builds new and changed FTP releases into the data
+  directory every 6 hours. See `deploy/README.md`, section 2.
 - The data directory is `WOL_DATA_DIR`. The default is `data/` at the repository root.
 - At the first request, the backend loads `genomes.parquet` into an in-memory DuckDB database (about 0.5 s).
   Each request checks which release is live and the time of its `manifest.json`. When either one
@@ -58,6 +63,14 @@ Example: `/api/genomes?phylum=Bacillota&min_checkm2_completeness=90&assembly_lev
 The live release manifest without the column list: `name` (directory), `version`, `release`,
 `date`, `source_url`, `genome_count`, `rank_counts`, `ingested_at`. Also `pinned`: `true` when an
 admin pinned this release, `false` when it is the newest release.
+
+### `GET /api/releases`
+
+`{"releases": [...]}`: the releases with data, oldest first, in the order above.
+
+### `GET /api/releases/{release}/files`
+
+The file listing (`files.json`) of one release. 404 when the release or its listing is missing.
 
 ### `GET /api/genomes`
 
@@ -204,6 +217,12 @@ from `/api/auth/me`. CSRF means cross-site request forgery.
 | `PUT /api/admin/announcement` | Body `{"text": ...}`. Empty text removes the banner. |
 | `GET /api/admin/release` | `pinned`, `live`, and the `releases` that have data. |
 | `PUT /api/admin/release` | Body `{"release": "wol3_rc4_ftp"}` pins a release; `{"release": null}` removes the pin. |
+| `GET /api/admin/release-status` | The release check status: `<WOL_DATA_DIR>/release_state.json`. |
+
+`release-status` returns `checked_at` (last check), `error` (the check could not read the FTP
+site), and `releases`. Each release has `checked_at`, `version_txt` (the `version.txt` of the last
+successful build), `rebuilt_at`, `error`, and `failed_at`. Before the first check, the response
+is `{"checked_at": null, "error": null, "releases": {}}`.
 
 Page paths use lowercase letters, digits, and hyphens, with `/` between folders, for example
 `manuals/alignment`. Each save keeps the old text in `<WOL_CONTENT_DIR>/.history/<path>/`.
