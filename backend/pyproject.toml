@@ -10,7 +10,6 @@ dependencies = [
     "itsdangerous>=2.2.0",
     "markdown-it-py>=4.4.0",
     "mdit-py-plugins>=0.8.0",
-    "pyarrow>=26.0.1",
     "pyyaml>=6.0.5",
     "uvicorn[standard]>=0.58.0",
 ]
