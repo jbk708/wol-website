@@ -81,7 +81,7 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 **Description:** Let a small set of lab admins update site content without a code change.
 
 **Deliverables:**
-- [ ] GitHub OAuth; admins come from an allowlist of GitHub usernames in config (initially only `jbk708`)
+- [ ] GitHub OAuth; admins come from an allowlist of GitHub usernames in config (`jbk708`, `sherlyn99`)
 - [ ] Admin UI to edit content pages (markdown + live preview) and a site-wide announcement banner
 - [ ] Admin action to pin the default release or roll back to an earlier one (overrides T13's auto-switch)
 - [ ] Content stored on a persistent volume, with an edit history

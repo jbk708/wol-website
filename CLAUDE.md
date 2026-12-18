@@ -8,7 +8,7 @@ The site never re-hosts bulk data; it links to the FTP.
 Stack: FastAPI + DuckDB/Parquet backend, React + Vite + TypeScript frontend, one container
 deployed to kl-remote behind cloudflared at weboflife3.org.
 
-Admins: GitHub usernames in an allowlist, initially only `jbk708`. New FTP releases trigger an
+Admins: GitHub usernames in an allowlist, `jbk708` and `sherlyn99`. New FTP releases trigger an
 automatic data rebuild (T13).
 
 ## Writing Style (all site text, especially manuals)
