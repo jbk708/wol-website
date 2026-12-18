@@ -25,10 +25,14 @@ Similar sites: [GTDB](https://gtdb.ecogenomic.org/), [ArchaeaHQ](https://vee-lab
 
 ## Setup
 
-<!-- Filled in by T1. -->
+Needs [uv](https://docs.astral.sh/uv/) and Node.js 24 or newer.
 
 ```sh
-# install
-# build
-# test
+make install   # install backend and frontend dependencies
+make dev       # start the API on :8000 and the site on http://localhost:5173
+make test      # run all tests
+make lint      # run all linters and format checks
+make format    # fix formatting
 ```
+
+API docs are at http://localhost:5173/api/docs while `make dev` runs.

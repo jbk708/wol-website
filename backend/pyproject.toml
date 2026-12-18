@@ -1,0 +1,32 @@
+[project]
+name = "wol-website"
+version = "0.1.0"
+description = "API for the Web of Life 3 website"
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=2.0.1",
+    "fastapi>=0.168.3",
+    "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
