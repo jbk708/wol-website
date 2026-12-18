@@ -8,6 +8,17 @@ The site never re-hosts bulk data; it links to the FTP.
 Stack: FastAPI + DuckDB/Parquet backend, React + Vite + TypeScript frontend, one container
 deployed to kl-remote behind cloudflared at weboflife3.org.
 
+Admins: GitHub usernames in an allowlist, initially only `jbk708`. New FTP releases trigger an
+automatic data rebuild (T13).
+
+## Writing Style (all site text, especially manuals)
+- Simple technical English. Many readers are not native English speakers.
+- Short sentences. One idea per sentence. Active voice ("Run this command", not "This command should be run").
+- Use the common word: "use", not "utilize"; "start", not "initiate".
+- Define each term or acronym the first time it appears on a page (e.g. "ANI (average nucleotide identity)").
+- Manuals are numbered steps. Each step has a command the reader can copy and paste, and says what output to expect.
+- No marketing words ("powerful", "seamless", "state-of-the-art").
+
 ## Principles
 
 ### KISS — Keep It Simple

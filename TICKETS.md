@@ -29,6 +29,7 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 - [ ] Fetch `version.txt`, `metadata/metadata.txt` (49 columns, with QC stats), `metadata/genome_length.txt`, `metadata/genome_representatives*`, `taxonomy/taxonomy.txt`
 - [ ] Parse the 7-rank lineage into separate rank columns; join everything on genome ID
 - [ ] Write `data/<release>/genomes.parquet` plus a release manifest (version, date, counts)
+- [ ] Ingest is idempotent and writes to a temp dir, then swaps atomically, so a failed run never breaks the live site
 - [ ] Tests run against a small fixture slice, never the live FTP
 - [ ] Document the column dictionary (name, type, meaning) for the 49 metadata columns
 
@@ -99,6 +100,7 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 - [ ] Alignment manual: Bowtie2 (1,000 bucketed indexes), Minimap2 (single and sharded), Woltka profiling
 - [ ] Genome search manual: GSearch, sylph (95/99 ANI), krepp placement, RYpe
 - [ ] Links to WoL1/WoL2 pages and the old site
+- [ ] All text follows the writing style in `CLAUDE.md`: simple technical English, short sentences, numbered steps with copy-paste commands
 
 **Dependencies:** T1
 
@@ -108,9 +110,9 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 **Description:** Let a small set of lab admins update site content without a code change.
 
 **Deliverables:**
-- [ ] Decide auth: GitHub OAuth with an allowlist of usernames, or a simpler option (open question)
+- [ ] GitHub OAuth; admins come from an allowlist of GitHub usernames in config (initially only `jbk708`)
 - [ ] Admin UI to edit content pages (markdown + live preview) and a site-wide announcement banner
-- [ ] Admin action to switch the default release after a new ingest
+- [ ] Admin action to pin the default release or roll back to an earlier one (overrides T13's auto-switch)
 - [ ] Content stored on a persistent volume, with an edit history
 - [ ] Tests cover authorization (non-admins are rejected on every admin route)
 
@@ -165,6 +167,20 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 - [ ] Link taxa and genomes between the tree and the genome browser
 
 **Dependencies:** T5
+
+---
+
+### T13: Automatic rebuild on new releases
+**Description:** Detect a new or updated release on the FTP and rebuild the site data without manual steps.
+
+**Deliverables:**
+- [ ] Scheduled check (systemd timer on kl-remote) that reads the FTP `wol3/` listing and each release's `version.txt`
+- [ ] When a new release appears, or a known release's `version.txt` changes, run the T2 ingest and regenerate the T6 file listings
+- [ ] New releases become the default automatically unless an admin has pinned a release (T8)
+- [ ] A failed ingest leaves the current data live and logs the error; the admin page shows the last check, last rebuild, and any error
+- [ ] Tests cover change detection with a fake FTP listing
+
+**Dependencies:** T2, T6, T10
 
 ---
 
