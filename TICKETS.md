@@ -8,28 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T10: Container build and deployment
-**Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
-
-**Deliverables:**
-- [x] Multi-stage Dockerfile (frontend build + backend), read-only root filesystem, non-root user
-- [x] GHCR publish workflow on push to main
-- [x] `compose.yml` + update timer on kl-remote, following `wol/deploy/`
-- [ ] Persistent volumes for release data and admin content
-- [x] Cutover plan with rollback to the Jekyll image
-- [x] `.claude/agents/deployer.md` and `diagnostics.md` placeholders filled in
-
-**Dependencies:** T4, T6, T7
-
-**Status:** Build part done; not deployed. Done: FastAPI serves the built frontend from
-`WOL_STATIC_DIR` with SPA fallback; `Dockerfile` and `.dockerignore`; `.github/workflows/publish.yml`
-(`:main` and `:sha-<short>`); `deploy/` (compose, update timer, data build script, README with
-install, data build, update, cutover, and rollback steps). Release data uses the `/data` volume.
-Remaining: first install on kl-remote, the cloudflared cutover (`deploy/README.md` section 4),
-and a volume for admin content (with T8; `content/` is baked into the image for now).
-
----
-
 ### T11: Link the old site
 **Description:** Point biocore.github.io/wol at the new site.
 
@@ -54,6 +32,27 @@ and a volume for admin content (with T8; `content/` is baked into the image for 
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T10: Container build and deployment
+**Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
+
+**Deliverables:**
+- [x] Multi-stage Dockerfile (frontend build + backend), read-only root filesystem, non-root user
+- [x] GHCR publish workflow on push to main
+- [x] `compose.yml` + update timer on kl-remote, following `wol/deploy/`
+- [x] Persistent volumes for release data and admin content
+- [x] Cutover plan with rollback to the Jekyll image
+- [x] `.claude/agents/deployer.md` and `diagnostics.md` placeholders filled in
+
+**Dependencies:** T4, T6, T7
+
+**Status:** Live since 2026-12-18. Container `wol-website` on kl-remote port 8097, data and
+content volumes, update timer and release-check timer on. cloudflared routes `weboflife3.org` and
+`www.weboflife3.org` to 8097. The Jekyll container still runs on 8096 for rollback
+(`deploy/README.md` section 5). Old cloudflared config backup:
+`~/.cloudflared/config.yml.bak-20261218-120653`.
+
+---
 
 ### T13: Automatic rebuild on new releases
 **Description:** Detect a new or updated release on the FTP and rebuild the site data without manual steps.
