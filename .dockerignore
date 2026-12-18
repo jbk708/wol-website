@@ -1,8 +1,10 @@
-# Only backend/, frontend/ and content/ go into the image.
+# Only backend/, frontend/, content/ and the start script go into the image.
 *
 !backend/
 !frontend/
 !content/
+!deploy/start.sh
+**/.history
 **/node_modules
 **/dist
 **/.venv

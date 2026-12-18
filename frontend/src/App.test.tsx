@@ -56,4 +56,31 @@ describe("App", () => {
       screen.getByRole("heading", { name: "Page not found" }),
     ).toBeInTheDocument();
   });
+
+  it("shows the announcement banner on every page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === "/api/announcement"
+            ? new Response(
+                JSON.stringify({
+                  text: "Down on **Friday**.",
+                  html: "Down on <strong>Friday</strong>.",
+                }),
+              )
+            : new Response("{}", { status: 404 }),
+        ),
+      ),
+    );
+    renderAt("/downloads");
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Down on Friday.",
+    );
+  });
+
+  it("shows no banner without an announcement", () => {
+    renderAt("/");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

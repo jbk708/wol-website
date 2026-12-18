@@ -1,4 +1,4 @@
-"""Genome search API over the newest release in the data directory.
+"""Genome search API over the live release: the release an admin pinned, else the newest one.
 
 Column names follow docs/api.md: `API_NAMES` renames the metadata columns that are awkward in
 URLs and JSON, and every endpoint uses the renamed form.
@@ -8,9 +8,9 @@ import csv
 import io
 import json
 import re
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -22,6 +22,7 @@ from pydantic import create_model
 
 from wol_website.ingest import METADATA_TYPES, RANKS
 from wol_website.releases_api import data_dir
+from wol_website.settings import read_settings
 
 API_NAMES = {
     "checkm2-completeness": "checkm2_completeness",
@@ -101,12 +102,28 @@ class Release:
     con: duckdb.DuckDBPyConnection
 
 
+def list_release_names(root: Path) -> list[str]:
+    return sorted(path.parent.name for path in root.glob("*/manifest.json"))
+
+
 def find_latest_release(root: Path) -> Path | None:
     manifests = [
         (json.loads(path.read_text())["date"], path.parent.name, path.parent)
         for path in root.glob("*/manifest.json")
     ]
     return max(manifests)[2] if manifests else None
+
+
+def read_pinned_release() -> str | None:
+    return read_settings().get("pinned_release")
+
+
+def find_live_release(root: Path) -> Path | None:
+    pinned = read_pinned_release()
+    # A pin to a release whose data is gone falls back to the newest release, so the site stays up.
+    if pinned in list_release_names(root):
+        return root / pinned
+    return find_latest_release(root)
 
 
 def load_release(release_dir: Path) -> Release:
@@ -131,13 +148,37 @@ def load_release(release_dir: Path) -> Release:
     return Release(release_dir.name, manifest, con)
 
 
-@cache
+class ReleaseCache:
+    """Keeps the live release loaded until the live release changes.
+
+    The key is the live release directory plus its manifest's mtime. A new pin, a new release, or
+    a re-ingest (which swaps in a new directory) all change the key, so the next request loads the
+    new data. Any process can cause this by writing files; nothing has to call into this one.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.key: tuple[Path, int] | None = None
+        self.release: Release | None = None
+
+    def read(self, release_dir: Path) -> Release:
+        key = (release_dir, (release_dir / "manifest.json").stat().st_mtime_ns)
+        with self.lock:
+            if key != self.key:
+                self.release = load_release(release_dir)
+                self.key = key
+            return self.release
+
+
+RELEASE_CACHE = ReleaseCache()
+
+
 def read_release() -> Release:
     root = data_dir()
-    release_dir = find_latest_release(root)
+    release_dir = find_live_release(root)
     if release_dir is None:
         raise HTTPException(503, f"no release data in {root}")
-    return load_release(release_dir)
+    return RELEASE_CACHE.read(release_dir)
 
 
 def get_cursor(release: Annotated[Release, Depends(read_release)]) -> Iterator:
@@ -254,7 +295,7 @@ router = APIRouter(prefix="/api")
 @router.get("/release")
 def read_release_manifest(release: Annotated[Release, Depends(read_release)]) -> dict:
     manifest = {key: value for key, value in release.manifest.items() if key != "columns"}
-    return {"name": release.name, **manifest}
+    return {"name": release.name, "pinned": read_pinned_release() == release.name, **manifest}
 
 
 @router.get("/genomes")

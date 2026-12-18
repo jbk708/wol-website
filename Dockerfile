@@ -20,18 +20,19 @@ RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13-slim
 RUN useradd --system --uid 10001 --no-create-home wol \
- && mkdir /data && chown wol:wol /data
+ && mkdir /data /content && chown wol:wol /data /content
 COPY --from=backend /app/.venv /app/.venv
 COPY --from=frontend /src/dist /app/static
 COPY content/ /app/content/
+COPY deploy/start.sh /app/start.sh
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     WOL_DATA_DIR=/data \
-    WOL_CONTENT_DIR=/app/content \
+    WOL_CONTENT_DIR=/content \
     WOL_STATIC_DIR=/app/static
-VOLUME /data
+VOLUME ["/data", "/content"]
 USER wol
 EXPOSE 8080
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
-CMD ["uvicorn", "wol_website.app:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["/app/start.sh"]

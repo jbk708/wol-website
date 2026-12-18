@@ -36,3 +36,6 @@ __pycache__/
 # Release data built by the ingest (T2)
 /data/
 .claude/worktrees/
+
+# Page history written by the admin editor (T8) when it runs on the repo's content/
+/content/.history/
