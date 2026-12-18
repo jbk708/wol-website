@@ -19,6 +19,60 @@ const release = {
   domain_genome_counts: { Archaea: 3918, Bacteria: 192144 },
 };
 
+function counts(archaea: number, bacteria: number) {
+  return { Archaea: archaea, Bacteria: bacteria, total: archaea + bacteria };
+}
+
+const breakdown = {
+  domains: ["Archaea", "Bacteria"],
+  genome_counts: counts(3918, 192144),
+  ranks: [
+    { rank: "phylum", counts: counts(18, 101) },
+    { rank: "class", counts: counts(46, 352) },
+    { rank: "order", counts: counts(92, 1231) },
+    { rank: "family", counts: counts(240, 3294) },
+    { rank: "genus", counts: counts(640, 14057) },
+    { rank: "species", counts: counts(1652, 54849) },
+  ],
+  top_phyla: [
+    {
+      name: "Pseudomonadota",
+      domain: "Bacteria",
+      genome_count: 59049,
+      genus_count: 2569,
+      species_count: 13653,
+    },
+  ],
+  other_phyla: [{ domain: "Archaea", phylum_count: 18, genome_count: 3918 }],
+  assembly_level: [
+    { value: "Complete Genome", counts: counts(508, 15292) },
+    { value: "Contig", counts: counts(3410, 176852) },
+  ],
+  source: [
+    { value: "refseq", counts: counts(1266, 85964) },
+    { value: "genbank", counts: counts(2642, 106180) },
+  ],
+  checkm2_completeness: {
+    bins: [
+      { min: null, max: 90, counts: counts(0, 0) },
+      { min: 90, max: 95, counts: counts(1320, 36676) },
+      { min: 95, max: 99, counts: counts(2598, 155468) },
+      { min: 99, max: null, counts: counts(0, 0) },
+    ],
+    no_value: counts(0, 0),
+  },
+  checkm2_contamination: {
+    bins: [
+      { min: null, max: 1, counts: counts(3918, 192144) },
+      { min: 1, max: 2, counts: counts(0, 0) },
+      { min: 2, max: 5, counts: counts(0, 0) },
+      { min: 5, max: null, counts: counts(0, 0) },
+    ],
+    no_value: counts(0, 0),
+  },
+  in_wol2: counts(500, 10253),
+};
+
 const home = {
   title: "Web of Life 3",
   description: "WoL3.",
@@ -26,14 +80,18 @@ const home = {
   toc: [],
 };
 
-function stubFetch(releaseStatus: number) {
+function stubFetch(releaseStatus: number, breakdownStatus = 200) {
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string) =>
       Promise.resolve(
         url === "/api/release"
           ? new Response(JSON.stringify(release), { status: releaseStatus })
-          : new Response(JSON.stringify(home)),
+          : url === "/api/release/breakdown"
+            ? new Response(JSON.stringify(breakdown), {
+                status: breakdownStatus,
+              })
+            : new Response(JSON.stringify(home)),
       ),
     ),
   );
@@ -70,9 +128,50 @@ describe("Home", () => {
         name: "Archaea 3,918 genomes, 2 percent; Bacteria 192,144 genomes, 98 percent",
       }),
     ).toBeInTheDocument();
-    expect(within(stats).getByText("3,535")).toBeInTheDocument();
-    expect(within(stats).getByText("56,502")).toBeInTheDocument();
     expect(document.title).toBe("Web of Life 3");
+  });
+
+  it("shows the release breakdown", async () => {
+    stubFetch(200);
+    renderHome();
+    const table = await screen.findByRole("table", {
+      name: "Genomes and taxa per domain",
+    });
+    const species = within(table).getByRole("row", { name: /^Species/ });
+    expect(species).toHaveTextContent("Species1,65254,84956,501");
+    expect(
+      screen.getByRole("link", {
+        name: "Pseudomonadota (Bacteria): 59,049 genomes, 2,569 genera, 13,653 species",
+      }),
+    ).toHaveAttribute("href", "/taxonomy/phylum/Pseudomonadota");
+    expect(
+      screen.getByRole("link", {
+        name: "18 other Archaea phyla: 3,918 genomes",
+      }),
+    ).toHaveAttribute("href", "/taxonomy/domain/Archaea");
+    expect(screen.getByText("Complete Genome")).toBeVisible();
+    expect(screen.getByText("RefSeq")).toBeVisible();
+    expect(screen.getByText("95–99%")).toBeVisible();
+    expect(screen.queryByText("Below 90%")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/^10,753 genomes \(5\.5%\) are also in WoL2/),
+    ).toBeVisible();
+  });
+
+  it("keeps the rest of the page when the breakdown fails", async () => {
+    stubFetch(200, 500);
+    renderHome();
+    expect(
+      await screen.findByText(
+        "The release breakdown is not available right now.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /^Archaea 3,918 genomes/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^Browse the taxonomy/ }),
+    ).toBeInTheDocument();
   });
 
   it("links to the main tasks", async () => {
