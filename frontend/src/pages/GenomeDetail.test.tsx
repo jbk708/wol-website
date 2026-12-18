@@ -72,7 +72,7 @@ describe("GenomeDetail", () => {
     renderAt("/genomes/G000005825");
     expect(
       await screen.findByRole("heading", {
-        name: "G000005825: Alkalihalophilus pseudofirmus OF4",
+        name: "G000005825 Alkalihalophilus pseudofirmus OF4",
       }),
     ).toBeInTheDocument();
 
@@ -93,6 +93,8 @@ describe("GenomeDetail", () => {
     const identity = screen.getByRole("region", { name: "Identity" });
     expect(within(identity).getByText("398511")).toBeInTheDocument();
     expect(screen.getByText("4,249,288")).toBeInTheDocument();
+    expect(screen.getByText("4,249,288 bp")).toBeInTheDocument();
+    expect(screen.getByText("99.99%")).toBeInTheDocument();
 
     expect(
       screen.getByRole("link", { name: "View GCF_000005825.2 at NCBI" }),

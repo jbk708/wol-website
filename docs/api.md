@@ -62,7 +62,8 @@ Example: `/api/genomes?phylum=Bacillota&min_checkm2_completeness=90&assembly_lev
 
 The live release manifest without the column list: `name` (directory), `version`, `release`,
 `date`, `source_url`, `genome_count`, `rank_counts`, `ingested_at`. Also `pinned`: `true` when an
-admin pinned this release, `false` when it is the newest release.
+admin pinned this release, `false` when it is the newest release. `domain_genome_counts` gives the
+number of genomes in each domain, for example `{"Archaea": 3918, "Bacteria": 192144}`.
 
 ### `GET /api/releases`
 

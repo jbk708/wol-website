@@ -32,7 +32,7 @@ function formatCount(count: number): string {
 
 function countBar(percent: number) {
   return {
-    background: `linear-gradient(to right, #cfe0f5 ${percent}%, transparent ${percent}%)`,
+    background: `linear-gradient(to right, var(--bar) ${percent}%, transparent ${percent}%)`,
   };
 }
 
@@ -107,7 +107,7 @@ function TaxonPage({ taxon }: { taxon: Taxon }) {
       <h1>{taxon.name}</h1>
       <p>
         {capitalize(taxon.rank)} with {formatCount(taxon.genome_count)} genomes.{" "}
-        <Link to={genomesPath(taxon)}>
+        <Link className="button" to={genomesPath(taxon)}>
           Show these {formatCount(taxon.genome_count)} genomes
         </Link>
       </p>
@@ -132,18 +132,26 @@ function TaxonPage({ taxon }: { taxon: Taxon }) {
 
 function Breadcrumbs({ taxon }: { taxon: Taxon }) {
   return (
-    <nav aria-label="Lineage" className="breadcrumbs">
-      <Link to="/taxonomy">All</Link>
-      {taxon.lineage.map((parent) => (
-        <span key={parent.rank}>
-          {" › "}
-          <Link to={taxonPath(parent)} title={parent.rank}>
-            {parent.name}
+    <nav aria-label="Lineage">
+      <ol className="chips">
+        <li>
+          <Link className="chip" to="/taxonomy">
+            All
           </Link>
-        </span>
-      ))}
-      {" › "}
-      <span aria-current="page">{taxon.name}</span>
+        </li>
+        {taxon.lineage.map((parent) => (
+          <li key={parent.rank}>
+            <Link className="chip" to={taxonPath(parent)} title={parent.rank}>
+              {parent.name}
+            </Link>
+          </li>
+        ))}
+        <li>
+          <span className="chip chip-current" aria-current="page">
+            {taxon.name}
+          </span>
+        </li>
+      </ol>
     </nav>
   );
 }
@@ -158,33 +166,37 @@ function ChildTable({
   const largest = Math.max(1, ...items.map((item) => item.genome_count));
   const grandchildRank = nextRank(childRank);
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>{capitalize(childRank)}</th>
-          <th>Genomes</th>
-          {grandchildRank && (
-            <th>{capitalize(RANK_PLURALS[grandchildRank])}</th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item) => (
-          <tr key={item.name}>
-            <td>
-              <Link to={taxonPath(item)}>{item.name}</Link>
-            </td>
-            <td
-              className="count"
-              style={countBar((100 * item.genome_count) / largest)}
-            >
-              {formatCount(item.genome_count)}
-            </td>
-            {grandchildRank && <td>{formatCount(item.child_count ?? 0)}</td>}
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{capitalize(childRank)}</th>
+            <th>Genomes</th>
+            {grandchildRank && (
+              <th>{capitalize(RANK_PLURALS[grandchildRank])}</th>
+            )}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.name}>
+              <td>
+                <Link to={taxonPath(item)}>{item.name}</Link>
+              </td>
+              <td
+                className="count num"
+                style={countBar((100 * item.genome_count) / largest)}
+              >
+                {formatCount(item.genome_count)}
+              </td>
+              {grandchildRank && (
+                <td className="num">{formatCount(item.child_count ?? 0)}</td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -207,34 +219,36 @@ function Representatives({
         These are the genomes with the highest CheckM2 quality score. CheckM2
         estimates genome completeness and contamination.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Genome</th>
-            <th>Organism</th>
-            <th>Assembly level</th>
-            <th>Completeness (%)</th>
-            <th>Contamination (%)</th>
-            <th>Quality score</th>
-          </tr>
-        </thead>
-        <tbody>
-          {representatives.genomes.map((genome) => (
-            <tr key={genome.genome_id}>
-              <td>
-                <Link to={`/genomes/${genome.genome_id}`}>
-                  {genome.genome_id}
-                </Link>
-              </td>
-              <td>{genome.organism_name}</td>
-              <td>{genome.assembly_level}</td>
-              <td>{genome.checkm2_completeness}</td>
-              <td>{genome.checkm2_contamination}</td>
-              <td>{genome.checkm2_quality_score}</td>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Genome</th>
+              <th>Organism</th>
+              <th>Assembly level</th>
+              <th>Completeness (%)</th>
+              <th>Contamination (%)</th>
+              <th>Quality score</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {representatives.genomes.map((genome) => (
+              <tr key={genome.genome_id}>
+                <td className="num">
+                  <Link to={`/genomes/${genome.genome_id}`}>
+                    {genome.genome_id}
+                  </Link>
+                </td>
+                <td>{genome.organism_name}</td>
+                <td>{genome.assembly_level}</td>
+                <td className="num">{genome.checkm2_completeness}</td>
+                <td className="num">{genome.checkm2_contamination}</td>
+                <td className="num">{genome.checkm2_quality_score}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

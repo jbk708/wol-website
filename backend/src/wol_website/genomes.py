@@ -288,7 +288,16 @@ router = APIRouter(prefix="/api")
 @router.get("/release")
 def read_release_manifest(release: Annotated[Release, Depends(read_release)]) -> dict:
     manifest = {key: value for key, value in release.manifest.items() if key != "columns"}
-    return {"name": release.name, "pinned": read_pinned_release() == release.name, **manifest}
+    with release.con.cursor() as cursor:
+        domains = cursor.execute(
+            "select name, genome_count from taxa where rank = 'domain' order by name"
+        ).fetchall()
+    return {
+        "name": release.name,
+        "pinned": read_pinned_release() == release.name,
+        **manifest,
+        "domain_genome_counts": dict(domains),
+    }
 
 
 @router.get("/genomes")

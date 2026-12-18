@@ -8,10 +8,12 @@ export default function GenomeSearchBox({
   value,
   onSearch,
   onChoose,
+  searchWhileTyping = false,
 }: {
   value: string;
   onSearch: (text: string) => void;
   onChoose: (suggestion: Suggestion) => void;
+  searchWhileTyping?: boolean;
 }) {
   const [text, setText] = useState(value);
   const [shownValue, setShownValue] = useState(value);
@@ -50,7 +52,9 @@ export default function GenomeSearchBox({
     latestText.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      onSearch(next);
+      if (searchWhileTyping) {
+        onSearch(next);
+      }
       loadSuggestions(next);
     }, DEBOUNCE_MS);
   }
@@ -59,6 +63,11 @@ export default function GenomeSearchBox({
     window.clearTimeout(timer.current);
     latestText.current = "";
     setSuggestions([]);
+  }
+
+  function submit() {
+    close();
+    onSearch(text);
   }
 
   function choose(suggestion: Suggestion) {
@@ -80,35 +89,46 @@ export default function GenomeSearchBox({
       if (active >= 0 && suggestions[active]) {
         choose(suggestions[active]);
       } else {
-        close();
-        onSearch(text);
+        submit();
       }
     }
   }
 
   const open = suggestions.length > 0;
   return (
-    <div className="search-box">
+    <form
+      role="search"
+      className="search-box"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
       <label htmlFor="genome-search">
         Search by genome ID, accession, organism, or taxon name
       </label>
-      <input
-        id="genome-search"
-        type="search"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls="genome-suggestions"
-        aria-autocomplete="list"
-        aria-activedescendant={
-          active >= 0 ? `genome-suggestion-${active}` : undefined
-        }
-        autoComplete="off"
-        placeholder="For example: Escherichia or G000005825"
-        value={text}
-        onChange={(e) => change(e.target.value)}
-        onKeyDown={keyDown}
-        onBlur={() => setSuggestions([])}
-      />
+      <div className="search-field">
+        <input
+          id="genome-search"
+          type="search"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="genome-suggestions"
+          aria-autocomplete="list"
+          aria-activedescendant={
+            active >= 0 ? `genome-suggestion-${active}` : undefined
+          }
+          autoComplete="off"
+          placeholder="For example: Escherichia or G000005825"
+          value={text}
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={keyDown}
+          onBlur={() => setSuggestions([])}
+        />
+        <button type="submit" className="button-primary">
+          Search
+        </button>
+      </div>
       {open && (
         <ul id="genome-suggestions" role="listbox">
           {suggestions.map((suggestion, index) => (
@@ -132,6 +152,6 @@ export default function GenomeSearchBox({
           ))}
         </ul>
       )}
-    </div>
+    </form>
   );
 }

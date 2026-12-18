@@ -65,6 +65,7 @@ def test_release_returns_manifest_without_columns(client: TestClient):
     assert release["version"] == "3.0.0-rc.4"
     assert release["genome_count"] == 19
     assert release["rank_counts"]["domain"] == 2
+    assert release["domain_genome_counts"] == {"Archaea": 4, "Bacteria": 15}
     assert "columns" not in release
 
 

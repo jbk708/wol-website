@@ -84,6 +84,13 @@ const GROUPS = [
   },
 ];
 
+const METRICS = [
+  { column: "checkm2_completeness", label: "Completeness", unit: "%" },
+  { column: "checkm2_contamination", label: "Contamination", unit: "%" },
+  { column: "genome_length", label: "Length", unit: " bp" },
+  { column: "assembly_level", label: "Assembly level", unit: "" },
+];
+
 type State = { id: string; detail?: Detail; status?: number; error?: string };
 
 export default function GenomeDetail() {
@@ -132,68 +139,107 @@ export default function GenomeDetail() {
   const { genome, lineage, links } = state.detail;
   return (
     <>
-      <p>
+      <p className="back-link">
         <Link to="/genomes">Genomes</Link>
       </p>
-      <h1>
-        {genome.genome_id}: {genome.organism_name}
-      </h1>
-      <nav aria-label="Lineage" className="lineage">
-        <ol>
+      <div className="genome-title">
+        <h1>
+          <span className="genome-id">{genome.genome_id}</span>{" "}
+          {genome.organism_name}
+        </h1>
+        <a className="button" href={links.ncbi_assembly}>
+          View {genome.assembly_accession} at NCBI
+        </a>
+      </div>
+      <nav aria-label="Lineage">
+        <ol className="chips lineage">
           {lineage.map(({ rank, name }) => (
             <li key={rank}>
-              {COLUMN_LABELS[rank]}:{" "}
-              {name ? (
-                <>
-                  <Link to={taxonPath({ rank, name })}>{name}</Link> (
-                  <Link
-                    to={genomesPath({ rank, name })}
-                    aria-label={`Search genomes in ${name}`}
-                  >
-                    genomes
-                  </Link>
-                  )
-                </>
-              ) : (
-                "none"
-              )}
+              <div className="lineage-step">
+                <span className="lineage-rank">{COLUMN_LABELS[rank]}</span>
+                {name ? (
+                  <span className="chip-group">
+                    <Link className="chip" to={taxonPath({ rank, name })}>
+                      {name}
+                    </Link>
+                    <Link
+                      className="chip chip-icon"
+                      to={genomesPath({ rank, name })}
+                      aria-label={`Search genomes in ${name}`}
+                      title={`Search genomes in ${name}`}
+                    >
+                      <SearchIcon />
+                    </Link>
+                  </span>
+                ) : (
+                  <span className="chip chip-empty">none</span>
+                )}
+              </div>
             </li>
           ))}
         </ol>
       </nav>
       <p className="help">
-        Select a taxon name to see its page in the taxonomy browser. Select
-        "genomes" to search all genomes in that taxon.
+        Select a taxon name to see its page in the taxonomy browser. Select the
+        search icon next to a name to search all genomes in that taxon.
       </p>
-      <ul>
-        <li>
-          <a href={links.ncbi_assembly}>
-            View {genome.assembly_accession} at NCBI
-          </a>
-        </li>
-      </ul>
-      {GROUPS.map((group) => (
-        <section key={group.title} aria-labelledby={`group-${group.title}`}>
-          <h2 id={`group-${group.title}`}>{group.title}</h2>
-          {group.help && <p className="help">{group.help}</p>}
-          <FieldList genome={genome} columns={group.columns} />
+      <dl className="metric-tiles">
+        {METRICS.map(({ column, label, unit }) => {
+          const value = formatValue(column, genome[column]);
+          return (
+            <div key={column}>
+              <dt>{label}</dt>
+              <dd>{value ? value + unit : "No value"}</dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div className="detail-groups">
+        {GROUPS.map((group) => (
+          <section
+            key={group.title}
+            className="card"
+            aria-labelledby={`group-${group.title}`}
+          >
+            <h2 id={`group-${group.title}`}>{group.title}</h2>
+            {group.help && <p className="help">{group.help}</p>}
+            <FieldList genome={genome} columns={group.columns} />
+          </section>
+        ))}
+        <section className="card" aria-labelledby="release-files">
+          <h2 id="release-files">Release files</h2>
+          <p>
+            These files on the WoL3 FTP site have data for all genomes. Search
+            them for the ID {genome.genome_id} or for the species name.
+          </p>
+          <ul>
+            {links.release_files.map((file) => (
+              <li key={file.url}>
+                <a href={file.url}>{file.name}</a>
+              </li>
+            ))}
+          </ul>
         </section>
-      ))}
-      <section aria-labelledby="release-files">
-        <h2 id="release-files">Release files</h2>
-        <p>
-          These files on the WoL3 FTP site have data for all genomes. Search
-          them for the ID {genome.genome_id} or for the species name.
-        </p>
-        <ul>
-          {links.release_files.map((file) => (
-            <li key={file.url}>
-              <a href={file.url}>{file.name}</a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
     </>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </svg>
   );
 }
 
