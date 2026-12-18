@@ -2,28 +2,169 @@
 
 One ticket per PR. Move completed tickets to **## Done**.
 
+Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0.0-rc.4).
+
 ---
 
 ## Open
 
-### T1: {Title}
-**Description:** One sentence describing the change.
+### T1: Scaffold backend, frontend, and CI
+**Description:** Set up the repo skeleton so every later ticket has a build, a test runner, and CI.
 
 **Deliverables:**
-- [ ] Item 1
-- [ ] Item 2
+- [ ] `backend/`: FastAPI app managed with uv, `/api/health` endpoint, pytest, ruff
+- [ ] `frontend/`: Vite + React + TypeScript, vitest, eslint, prettier, router with placeholder pages
+- [ ] Dev setup: Vite proxies `/api` to the backend; one command starts both
+- [ ] GitHub Actions: lint + test for both on every push and PR
+- [ ] README Setup section filled in; `{TEST_COMMAND}` and `{LINT_COMMANDS}` filled in `.claude/agents/QA.md`
 
 **Dependencies:** none
 
 ---
 
-### T2: {Title}
-**Description:** One sentence.
+### T2: Release data ingest
+**Description:** A script that builds versioned Parquet tables from one FTP release, for the API to query with DuckDB.
 
 **Deliverables:**
-- [ ] Item 1
+- [ ] Fetch `version.txt`, `metadata/metadata.txt` (49 columns, with QC stats), `metadata/genome_length.txt`, `metadata/genome_representatives*`, `taxonomy/taxonomy.txt`
+- [ ] Parse the 7-rank lineage into separate rank columns; join everything on genome ID
+- [ ] Write `data/<release>/genomes.parquet` plus a release manifest (version, date, counts)
+- [ ] Tests run against a small fixture slice, never the live FTP
+- [ ] Document the column dictionary (name, type, meaning) for the 49 metadata columns
 
 **Dependencies:** T1
+
+---
+
+### T3: Genome search API
+**Description:** Query endpoints for genome metadata search.
+
+**Deliverables:**
+- [ ] `GET /api/genomes`: free-text search (genome ID, NCBI accession, taxon name), filters on any rank and QC ranges (completeness, contamination, length, etc.), sort, pagination
+- [ ] `GET /api/genomes/{id}`: full record with lineage and FTP links
+- [ ] `GET /api/genomes/export`: TSV/CSV of the current query result
+- [ ] `GET /api/release`: release manifest and summary counts
+- [ ] Response times under 300 ms on the full 196k-row table
+
+**Dependencies:** T2
+
+---
+
+### T4: Genome browser UI
+**Description:** The searchable genome table and the per-genome detail page.
+
+**Deliverables:**
+- [ ] Search bar with autocomplete on taxon names and genome IDs
+- [ ] Filter sidebar (ranks, QC ranges), sortable paginated table, column picker
+- [ ] Shareable URLs (query state in the URL)
+- [ ] Genome detail page: metadata, lineage breadcrumbs, NCBI link, FTP links
+- [ ] Export button wired to the export endpoint
+
+**Dependencies:** T3
+
+---
+
+### T5: Taxonomy browser
+**Description:** Navigate the WoL3 taxonomy from domain to species with genome counts.
+
+**Deliverables:**
+- [ ] `GET /api/taxonomy/{rank}/{name}`: children with counts, parent lineage
+- [ ] Tree / drill-down UI; each taxon links to a pre-filtered genome search
+- [ ] Taxon pages show representative genomes
+
+**Dependencies:** T3
+
+---
+
+### T6: Download page
+**Description:** A guide to every file in the FTP release, so users don't have to browse a raw directory listing.
+
+**Deliverables:**
+- [ ] Per-directory sections (genomes, proteins, metadata, taxonomy, phylogeny, function, databases) with descriptions, sizes, and direct links
+- [ ] Copy-paste `wget` / `rsync` / `lftp` commands for single files and whole directories
+- [ ] Release selector so the page is ready when rc5 or the stable release lands
+- [ ] Sizes and listings generated from the FTP at ingest time, not hand-maintained
+
+**Dependencies:** T2
+
+---
+
+### T7: Content pages and manuals
+**Description:** Port the WoL3 docs from the Jekyll site and write the user manuals.
+
+**Deliverables:**
+- [ ] Markdown-rendered content pages, stored as files the admin editor (T8) can update
+- [ ] Home page: what WoL3 is, release stats, quick links
+- [ ] Port content from `wol/wol3.md` (what it is, how it was made, citation)
+- [ ] Alignment manual: Bowtie2 (1,000 bucketed indexes), Minimap2 (single and sharded), Woltka profiling
+- [ ] Genome search manual: GSearch, sylph (95/99 ANI), krepp placement, RYpe
+- [ ] Links to WoL1/WoL2 pages and the old site
+
+**Dependencies:** T1
+
+---
+
+### T8: Admin access and content editing
+**Description:** Let a small set of lab admins update site content without a code change.
+
+**Deliverables:**
+- [ ] Decide auth: GitHub OAuth with an allowlist of usernames, or a simpler option (open question)
+- [ ] Admin UI to edit content pages (markdown + live preview) and a site-wide announcement banner
+- [ ] Admin action to switch the default release after a new ingest
+- [ ] Content stored on a persistent volume, with an edit history
+- [ ] Tests cover authorization (non-admins are rejected on every admin route)
+
+**Dependencies:** T7
+
+---
+
+### T9: LLM and crawler friendliness
+**Description:** Point bulk-data agents at the FTP instead of scraping the site.
+
+**Deliverables:**
+- [ ] `robots.txt`: allow content pages, disallow paginated search and export endpoints, point to `llms.txt` and the sitemap
+- [ ] `llms.txt` (and `llms-full.txt`): release summary, FTP layout, direct file URLs, ID scheme, example download commands
+- [ ] `sitemap.xml` covering content, taxon, and genome detail pages
+- [ ] schema.org `Dataset` JSON-LD on the home and download pages
+- [ ] Server-rendered or prerendered HTML for content pages so non-JS crawlers can read them
+
+**Dependencies:** T6, T7
+
+---
+
+### T10: Container build and deployment
+**Description:** Ship the site to kl-remote and take over weboflife3.org from the Jekyll container.
+
+**Deliverables:**
+- [ ] Multi-stage Dockerfile (frontend build + backend), read-only root filesystem, non-root user
+- [ ] GHCR publish workflow on push to main
+- [ ] `compose.yml` + update timer on kl-remote, following `wol/deploy/`
+- [ ] Persistent volumes for release data and admin content
+- [ ] Cutover plan with rollback to the Jekyll image
+- [ ] `.claude/agents/deployer.md` and `diagnostics.md` placeholders filled in
+
+**Dependencies:** T4, T6, T7
+
+---
+
+### T11: Link the old site
+**Description:** Point biocore.github.io/wol at the new site.
+
+**Deliverables:**
+- [ ] PR to the WoL1/WoL2 site adding a prominent WoL3 link and banner
+
+**Dependencies:** T10
+
+---
+
+### T12 (stretch): Phylogeny viewer
+**Description:** Browse the WoL3 tree in the browser.
+
+**Deliverables:**
+- [ ] Evaluate Empress vs a lightweight viewer for a 196k-tip tree (likely collapsed to genus or family)
+- [ ] Link taxa and genomes between the tree and the genome browser
+
+**Dependencies:** T5
 
 ---
 

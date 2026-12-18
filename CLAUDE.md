@@ -1,4 +1,12 @@
-# Project Template
+# wol-website
+
+Web interface for Web of Life 3 (WoL3). Data source of truth is the FTP release at
+https://ftp.microbio.me/wol3 (current: `wol3_rc4_ftp/`, see its `README.md` and `version.txt`).
+Every table joins on the 10-character WoL genome ID (`G` + 9 digits, e.g. `G000005825`).
+The site never re-hosts bulk data; it links to the FTP.
+
+Stack: FastAPI + DuckDB/Parquet backend, React + Vite + TypeScript frontend, one container
+deployed to kl-remote behind cloudflared at weboflife3.org.
 
 ## Principles
 

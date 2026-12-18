@@ -1,33 +1,31 @@
-# {Project Name}
+# wol-website
 
-One-sentence description of what this project does.
+Searchable web interface for **Web of Life 3 (WoL3)**: a reference phylogeny and genome
+catalog of 196,062 bacterial and archaeal genomes. It replaces the Jekyll site at
+[weboflife3.org](https://weboflife3.org) and is linked from
+[biocore.github.io/wol](https://biocore.github.io/wol/).
 
-## Starting a New Project
+All data is served from the FTP release at <https://ftp.microbio.me/wol3>. This site makes
+that data findable: genome metadata search, a taxonomy browser, a download guide, and
+manuals for alignment and genome search.
 
-This template is set up for ticket-driven work with Claude.
+Similar sites: [GTDB](https://gtdb.ecogenomic.org/), [ArchaeaHQ](https://vee-lab.eu/archaeahq).
 
-### With Claude Code (CLI)
-1. Clone or copy this template into a new repo.
-2. Edit `README.md` (this file) with the project name and description.
-3. Fill in `TICKETS.md` with the initial backlog.
-4. Fill in the placeholders in `.claude/agents/` once the stack is chosen — see `.claude/agents/README.md`.
-5. Run `claude` in the project root.
-6. Ask Claude to read `CLAUDE.md` and start on `T1`.
+## Architecture
 
-### With Claude (web / cowork)
-1. Share `CLAUDE.md` and `TICKETS.md` with the agent.
-2. Reference the active ticket by ID (e.g. `T1`).
-3. Approve the plan, then let Claude implement following the workflow.
+- `backend/`: FastAPI + DuckDB over Parquet tables built from the FTP release metadata
+- `frontend/`: React + Vite + TypeScript single-page app
+- Deployed as a container on kl-remote behind cloudflared (same pattern as the current
+  weboflife3.org)
 
 ## Layout
-- `CLAUDE.md` — agent rules, principles, workflow, formats
-- `TICKETS.md` — ticket backlog (open + done)
-- `README.md` — this file
-- `.claude/agents/` — six-agent pipeline (team-lead, planner, SWE, QA, deployer, diagnostics)
+- `CLAUDE.md`: agent rules, principles, workflow, formats
+- `TICKETS.md`: ticket backlog (open + done)
+- `.claude/agents/`: six-agent pipeline (team-lead, planner, SWE, QA, deployer, diagnostics)
 
 ## Setup
 
-<!-- Replace with real build/test commands once the stack is chosen. -->
+<!-- Filled in by T1. -->
 
 ```sh
 # install
