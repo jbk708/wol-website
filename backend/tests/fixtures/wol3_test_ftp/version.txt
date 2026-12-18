@@ -1,0 +1,4 @@
+version: 3.0.0-rc.4
+release: wol3_rc4
+date: 2026-09-14
+genomes: 19

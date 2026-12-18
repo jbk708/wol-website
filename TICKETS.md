@@ -8,21 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T2: Release data ingest
-**Description:** A script that builds versioned Parquet tables from one FTP release, for the API to query with DuckDB.
-
-**Deliverables:**
-- [ ] Fetch `version.txt`, `metadata/metadata.txt` (49 columns, with QC stats), `metadata/genome_length.txt`, `metadata/genome_representatives*`, `taxonomy/taxonomy.txt`
-- [ ] Parse the 7-rank lineage into separate rank columns; join everything on genome ID
-- [ ] Write `data/<release>/genomes.parquet` plus a release manifest (version, date, counts)
-- [ ] Ingest is idempotent and writes to a temp dir, then swaps atomically, so a failed run never breaks the live site
-- [ ] Tests run against a small fixture slice, never the live FTP
-- [ ] Document the column dictionary (name, type, meaning) for the 49 metadata columns
-
-**Dependencies:** T1
-
----
-
 ### T3: Genome search API
 **Description:** Query endpoints for genome metadata search.
 
@@ -173,6 +158,21 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T2: Release data ingest
+**Description:** A script that builds versioned Parquet tables from one FTP release, for the API to query with DuckDB.
+
+**Deliverables:**
+- [x] Fetch `version.txt`, `metadata/metadata.txt` (49 columns, with QC stats), `metadata/genome_length.txt`, `metadata/genome_representatives*`, `taxonomy/taxonomy.txt`
+- [x] Parse the 7-rank lineage into separate rank columns; join everything on genome ID
+- [x] Write `data/<release>/genomes.parquet` plus a release manifest (version, date, counts)
+- [x] Ingest is idempotent and writes to a temp dir, then swaps atomically, so a failed run never breaks the live site
+- [x] Tests run against a small fixture slice, never the live FTP
+- [x] Document the column dictionary (name, type, meaning) for the 49 metadata columns (45 meanings still marked TODO: confirm with the data team)
+
+**Dependencies:** T1
+
+---
 
 ### T1: Scaffold backend, frontend, and CI
 **Description:** Set up the repo skeleton so every later ticket has a build, a test runner, and CI.
