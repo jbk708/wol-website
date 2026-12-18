@@ -1,0 +1,25 @@
+import { Route, Routes } from "react-router";
+import Layout from "./Layout.tsx";
+import Home from "./pages/Home.tsx";
+import Genomes from "./pages/Genomes.tsx";
+import Taxonomy from "./pages/Taxonomy.tsx";
+import Downloads from "./pages/Downloads.tsx";
+import Manuals from "./pages/Manuals.tsx";
+import Admin from "./pages/Admin.tsx";
+import NotFound from "./pages/NotFound.tsx";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="genomes" element={<Genomes />} />
+        <Route path="taxonomy" element={<Taxonomy />} />
+        <Route path="downloads" element={<Downloads />} />
+        <Route path="manuals" element={<Manuals />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
