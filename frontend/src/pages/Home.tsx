@@ -5,6 +5,7 @@ import type { Suggestion } from "../genomes.ts";
 import { genomesPath } from "../taxonomy.ts";
 import ContentPage from "./ContentPage.tsx";
 import GenomeSearchBox from "./GenomeSearchBox.tsx";
+import ReleaseBreakdown from "./ReleaseBreakdown.tsx";
 
 type Release = {
   version: string;
@@ -14,12 +15,9 @@ type Release = {
   domain_genome_counts: Record<string, number>;
 };
 
-const RANK_STATS = [
-  ["phylum", "Phyla"],
-  ["family", "Families"],
-  ["genus", "Genera"],
-  ["species", "Species"],
-];
+function formatCount(count: number): string {
+  return count.toLocaleString("en-US");
+}
 
 const TASKS = [
   {
@@ -57,10 +55,6 @@ const TASKS = [
     ),
   },
 ];
-
-function formatCount(count: number): string {
-  return count.toLocaleString("en-US");
-}
 
 export default function Home() {
   const [release, setRelease] = useState<Release | null>(null);
@@ -133,43 +127,34 @@ function ReleaseNumbers({ release }: { release: Release }) {
   const share = (count: number) => (100 * count) / release.genome_count;
   return (
     <section className="release-numbers" aria-labelledby="release-title">
-      <div className="domain-split">
-        <h2 id="release-title">What is in this release</h2>
-        <div
-          className="domain-bar"
-          role="img"
-          aria-label={domains
-            .map(
-              ([name, count]) =>
-                `${name} ${formatCount(count)} genomes, ${Math.round(share(count))} percent`,
-            )
-            .join("; ")}
-        >
-          {domains.map(([name, count]) => (
-            <div
-              key={name}
-              className={`domain-${name.toLowerCase()}`}
-              style={{ width: `${share(count)}%` }}
-            />
-          ))}
-        </div>
-        <ul className="domain-legend">
-          {domains.map(([name, count]) => (
-            <li key={name}>
-              <span className={`swatch domain-${name.toLowerCase()}`} />
-              {name}: {formatCount(count)}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <dl className="stat-row">
-        {RANK_STATS.map(([rank, label]) => (
-          <div key={rank}>
-            <dt>{label}</dt>
-            <dd>{formatCount(release.rank_counts[rank])}</dd>
-          </div>
+      <h2 id="release-title">What is in this release</h2>
+      <div
+        className="domain-bar"
+        role="img"
+        aria-label={domains
+          .map(
+            ([name, count]) =>
+              `${name} ${formatCount(count)} genomes, ${Math.round(share(count))} percent`,
+          )
+          .join("; ")}
+      >
+        {domains.map(([name, count]) => (
+          <div
+            key={name}
+            className={`domain-${name.toLowerCase()}`}
+            style={{ width: `${share(count)}%` }}
+          />
         ))}
-      </dl>
+      </div>
+      <ul className="domain-legend">
+        {domains.map(([name, count]) => (
+          <li key={name}>
+            <span className={`swatch domain-${name.toLowerCase()}`} />
+            {name}: {formatCount(count)} genomes ({share(count).toFixed(1)}%)
+          </li>
+        ))}
+      </ul>
+      <ReleaseBreakdown />
     </section>
   );
 }

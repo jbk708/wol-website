@@ -14,7 +14,8 @@ Interactive docs are at `/api/docs` while the backend runs.
 - The release check (`release_check.py`, T13) builds new and changed FTP releases into the data
   directory every 6 hours. See `deploy/README.md`, section 2.
 - The data directory is `WOL_DATA_DIR`. The default is `data/` at the repository root.
-- At the first request, the backend loads `genomes.parquet` into an in-memory DuckDB database (about 0.5 s).
+- At the first request, the backend loads `genomes.parquet` into an in-memory DuckDB database and builds
+  the release breakdown (about 0.8 s).
   Each request checks which release is live and the time of its `manifest.json`. When either one
   changes (a new pin, a new release, or a new ingest of the same release), the next request loads
   the new data. No restart is needed, and the ingest does not need to tell the backend.
@@ -64,6 +65,32 @@ The live release manifest without the column list: `name` (directory), `version`
 `date`, `source_url`, `genome_count`, `rank_counts`, `ingested_at`. Also `pinned`: `true` when an
 admin pinned this release, `false` when it is the newest release. `domain_genome_counts` gives the
 number of genomes in each domain, for example `{"Archaea": 3918, "Bacteria": 192144}`.
+
+### `GET /api/release/breakdown`
+
+Counts for the home page. The backend builds them once when it loads a release (about 0.2 s on
+`wol3_rc4`) and keeps them with the release, so a request takes a few milliseconds.
+The code is in `backend/src/wol_website/breakdown.py`.
+
+Most numbers are a `counts` object: one key per domain, and `total`, for example
+`{"Archaea": 3918, "Bacteria": 192144, "total": 196062}`.
+
+| Key | Content |
+|-----|---------|
+| `domains` | The domain names, sorted. |
+| `genome_counts` | Genomes per domain (`counts`). |
+| `ranks` | `[{rank, counts}]` for `phylum` to `species`: the number of distinct names at that rank. |
+| `top_phyla` | The 12 phyla with the most genomes: `{name, domain, genome_count, genus_count, species_count}`. |
+| `other_phyla` | The other phyla, one item per domain: `{domain, phylum_count, genome_count}`. Genomes with no phylum are not counted. |
+| `assembly_level` | `[{value, counts}]`. Order: `Complete Genome`, `Chromosome`, `Scaffold`, `Contig`, then other values. A null `value` (no level) is last. |
+| `source` | `[{value, counts}]`. Order: `refseq`, `genbank`, then other values. A null `value` (no source) is last. |
+| `checkm2_completeness` | `{bins, no_value}`. `bins` is `[{min, max, counts}]`: below 90, 90–95, 95–99, 99 or more. `no_value` counts genomes with no CheckM2 value. |
+| `checkm2_contamination` | The same shape. Bins: below 1, 1–2, 2–5, 5 or more. |
+| `in_wol2` | Genomes that are also in WoL2 (`counts`). |
+
+A bin holds values with `min <= value < max`. A null `min` or `max` means no limit on that side.
+Every `wol3_rc4` genome has completeness of 90 or more and contamination below 5, so the bins split
+that range. The bins below 90 and at 5 or more are there for releases with other values.
 
 ### `GET /api/releases`
 

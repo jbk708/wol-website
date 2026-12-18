@@ -20,6 +20,7 @@ from fastapi import Path as PathParam
 from fastapi.responses import StreamingResponse
 from pydantic import create_model
 
+from wol_website.breakdown import read_breakdown
 from wol_website.ingest import METADATA_TYPES, RANKS
 from wol_website.releases_api import data_dir, list_releases
 from wol_website.settings import read_settings
@@ -100,6 +101,7 @@ class Release:
     name: str
     manifest: dict
     con: duckdb.DuckDBPyConnection
+    breakdown: dict
 
 
 def find_latest_release(root: Path) -> Path | None:
@@ -138,7 +140,7 @@ def load_release(release_dir: Path) -> Release:
     )
     con.execute(f"create table taxa as {taxa}")
     manifest = json.loads((release_dir / "manifest.json").read_text())
-    return Release(release_dir.name, manifest, con)
+    return Release(release_dir.name, manifest, con, read_breakdown(con))
 
 
 class ReleaseCache:
@@ -298,6 +300,11 @@ def read_release_manifest(release: Annotated[Release, Depends(read_release)]) ->
         **manifest,
         "domain_genome_counts": dict(domains),
     }
+
+
+@router.get("/release/breakdown")
+def read_release_breakdown(release: Annotated[Release, Depends(read_release)]) -> dict:
+    return release.breakdown
 
 
 @router.get("/genomes")
