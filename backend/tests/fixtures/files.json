@@ -1,0 +1,10 @@
+{
+ "release": "wol3_rc4_ftp",
+ "base_url": "https://ftp.microbio.me/wol3/wol3_rc4_ftp/",
+ "crawled_at": "2026-12-18T19:30:00+00:00",
+ "max_listed_entries": 100,
+ "entries": [
+  {"path": "genomes", "is_dir": true, "size_bytes": 300, "modified": "2026-09-10 02:14", "file_count": 1, "summarized": false},
+  {"path": "genomes/all.fna.xz", "is_dir": false, "size_bytes": 300, "modified": "2026-09-10 02:14", "file_count": 1, "summarized": false}
+ ]
+}

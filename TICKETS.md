@@ -48,19 +48,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ---
 
-### T6: Download page
-**Description:** A guide to every file in the FTP release, so users don't have to browse a raw directory listing.
-
-**Deliverables:**
-- [ ] Per-directory sections (genomes, proteins, metadata, taxonomy, phylogeny, function, databases) with descriptions, sizes, and direct links
-- [ ] Copy-paste `wget` / `rsync` / `lftp` commands for single files and whole directories
-- [ ] Release selector so the page is ready when rc5 or the stable release lands
-- [ ] Sizes and listings generated from the FTP at ingest time, not hand-maintained
-
-**Dependencies:** T2
-
----
-
 ### T7: Content pages and manuals
 **Description:** Port the WoL3 docs from the Jekyll site and write the user manuals.
 
@@ -158,6 +145,19 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T6: Download page
+**Description:** A guide to every file in the FTP release, so users don't have to browse a raw directory listing.
+
+**Deliverables:**
+- [x] Per-directory sections (genomes, proteins, metadata, taxonomy, phylogeny, function, databases) with descriptions, sizes, and direct links
+- [x] Copy-paste `wget` / `rsync` / `lftp` commands for single files and whole directories
+- [x] Release selector so the page is ready when rc5 or the stable release lands
+- [x] Sizes and listings generated from the FTP at ingest time, not hand-maintained
+
+**Dependencies:** T2
+
+---
 
 ### T2: Release data ingest
 **Description:** A script that builds versioned Parquet tables from one FTP release, for the API to query with DuckDB.

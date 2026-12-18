@@ -36,3 +36,18 @@ make format    # fix formatting
 ```
 
 API docs are at http://localhost:5173/api/docs while `make dev` runs.
+
+## Download file lists
+
+The Downloads page reads `data/<release>/files.json`. Build it from the FTP site:
+
+```sh
+cd backend
+uv run python -m wol_website.ftp_listing --release wol3_rc4_ftp --out ../data
+```
+
+Leave out `--release` to build the list for every release on the FTP site. The crawler sends
+one HEAD request per file to get exact sizes, with at most 8 connections at a time. A
+directory with more than 100 entries (for example the 1,000 Bowtie2 buckets) is saved as one
+row with its file count and total size. The API reads the data directory from `WOL_DATA_DIR`
+(default: `data/` next to `backend/`).

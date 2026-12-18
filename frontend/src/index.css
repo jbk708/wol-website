@@ -23,3 +23,31 @@ footer {
   border-top: 1px solid #ccc;
   font-size: 0.9rem;
 }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+th,
+td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.command {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.command pre {
+  flex: 1;
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  overflow-x: auto;
+  background: #f4f4f4;
+}
