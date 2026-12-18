@@ -17,6 +17,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="genomes" element={<Genomes />} />
         <Route path="taxonomy" element={<Taxonomy />} />
+        <Route path="taxonomy/:rank/:name" element={<Taxonomy />} />
         <Route path="downloads" element={<Downloads />} />
         <Route path="manuals" element={<Manuals />} />
         <Route path="manuals/:slug" element={<Manual />} />

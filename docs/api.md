@@ -109,3 +109,45 @@ Measured on `wol3_rc4` (196,062 genomes) with 40 requests each, through the Fast
 | `/api/genomes/facets?q=coli&min_genome_length=1000000` | 105 ms | 126 ms |
 | `/api/genomes/suggest?q=esch` | 25 ms | 28 ms |
 | `/api/genomes/G000005825` | 18 ms | 20 ms |
+
+## Taxonomy endpoints (T5)
+
+The code is in `backend/src/wol_website/taxonomy.py`. It reads the same in-memory `genomes` table.
+
+A taxon is a rank and a name. A taxon counts every genome with that name at that rank,
+so its `genome_count` equals the `total` of `/api/genomes?{rank}={name}`.
+
+### `GET /api/taxonomy`
+
+The domains: `{genome_count, children}`. Each child is `{rank, name, genome_count, child_count}`.
+`child_count` is the number of names at the next rank. Children sort by `genome_count`, largest first.
+
+### `GET /api/taxonomy/{rank}/{name}`
+
+`rank` is one of `domain`, `phylum`, `class`, `order`, `family`, `genus`, `species` (else 422).
+URL-encode `name` (for example `species/Vibrio%20cholerae`). An unknown name at that rank returns 404.
+
+Response:
+
+- `rank`, `name`, `genome_count`.
+- `lineage`: the parents, from domain down, as `{rank, name}`. A few names (for example the genus
+  `Clostridium`) sit under more than one parent. `lineage` shows the parents with the most genomes.
+- `next_rank`: the rank of the children. Null for species.
+- `children`: as in `/api/taxonomy`. `child_count` is null when the children are species.
+- `unclassified_count`: genomes in this taxon with no name at `next_rank`.
+  `genome_count` = sum of the children's `genome_count` + `unclassified_count`.
+- `representatives`: null except for species. For a species: `n_wol3_99ani_representatives`, and
+  `genomes`, the 10 genomes with the highest `checkm2_quality_score`. Each genome has `genome_id`,
+  `assembly_accession`, `organism_name`, `assembly_level`, `genome_length`, `checkm2_completeness`,
+  `checkm2_contamination`, `checkm2_quality_score`.
+
+Speed on `wol3_rc4` (40 requests each, FastAPI test client):
+
+| Query | p50 | p95 |
+|-------|----:|----:|
+| `/api/taxonomy` | 33 ms | 37 ms |
+| `/api/taxonomy/domain/Bacteria` (101 phyla) | 45 ms | 50 ms |
+| `/api/taxonomy/phylum/Bacillota` | 33 ms | 36 ms |
+| `/api/taxonomy/family/Enterobacteriaceae` | 32 ms | 34 ms |
+| `/api/taxonomy/genus/Clostridium` | 26 ms | 28 ms |
+| `/api/taxonomy/species/Helicobacter%20pylori` | 28 ms | 31 ms |
