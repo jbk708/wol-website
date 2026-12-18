@@ -82,6 +82,7 @@ export default function Genomes() {
           )
         }
         onChoose={chooseSuggestion}
+        searchWhileTyping
       />
       <div className="genome-browser">
         <FilterSidebar
@@ -157,7 +158,7 @@ function FilterSidebar({
 }) {
   return (
     <aside className="genome-filters" aria-label="Filters">
-      <details open={!narrowScreen()}>
+      <details className="card" open={!narrowScreen()}>
         <summary>
           <h2>Filters</h2>
         </summary>
@@ -331,7 +332,9 @@ function RangeFilters({
           })}
         </fieldset>
       ))}
-      <button type="submit">Apply</button>
+      <button type="submit" className="button-primary">
+        Apply
+      </button>
     </form>
   );
 }
@@ -426,7 +429,14 @@ function ResultsTable({
           {result.rows.map((row) => (
             <tr key={String(row.genome_id)}>
               {columns.map((name) => (
-                <td key={name}>
+                <td
+                  key={name}
+                  className={
+                    name === "genome_id" || typeof row[name] === "number"
+                      ? "num"
+                      : undefined
+                  }
+                >
                   {name === "genome_id" ? (
                     <Link to={`/genomes/${row.genome_id}`}>
                       {row.genome_id}

@@ -61,7 +61,7 @@ export default function Downloads() {
         Each command has a Copy button.
       </p>
       {releases.length > 0 && (
-        <label>
+        <label className="release-picker">
           Release{" "}
           <select
             value={release}
@@ -152,26 +152,28 @@ function FileTable({
   prefix: string;
 }) {
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>File</th>
-          <th>Size</th>
-          <th>Date</th>
-          <th>Command</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((entry) => (
-          <FileRow
-            key={entry.path}
-            entry={entry}
-            name={entry.path.slice(prefix.length)}
-            baseUrl={listing.base_url}
-          />
-        ))}
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Size</th>
+            <th>Date</th>
+            <th>Command</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((entry) => (
+            <FileRow
+              key={entry.path}
+              entry={entry}
+              name={entry.path.slice(prefix.length)}
+              baseUrl={listing.base_url}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -192,8 +194,8 @@ function FileRow({
         {entry.summarized &&
           ` (directory with ${entry.file_count.toLocaleString("en-US")} files)`}
       </td>
-      <td>{formatBytes(entry.size_bytes)}</td>
-      <td>{entry.modified.slice(0, 10)}</td>
+      <td className="num">{formatBytes(entry.size_bytes)}</td>
+      <td className="num">{entry.modified.slice(0, 10)}</td>
       <td>
         <CopyButton
           label={`Copy wget command for ${entry.path}`}
