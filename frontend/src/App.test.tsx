@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App.tsx";
 
 function renderAt(path: string) {
@@ -10,6 +10,17 @@ function renderAt(path: string) {
     </MemoryRouter>,
   );
 }
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.resolve(new Response("{}", { status: 404 }))),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("App", () => {
   it("shows a nav link for each page", () => {
@@ -21,6 +32,7 @@ describe("App", () => {
       ["Taxonomy", "/taxonomy"],
       ["Downloads", "/downloads"],
       ["Manuals", "/manuals"],
+      ["About", "/about"],
       ["Admin", "/admin"],
     ];
     for (const [name, href] of links) {

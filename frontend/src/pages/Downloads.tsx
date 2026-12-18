@@ -12,14 +12,8 @@ import {
   wgetDir,
   wgetFile,
 } from "../downloads.ts";
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`${url} returned ${response.status}`);
-  }
-  return response.json() as Promise<T>;
-}
+import { fetchJson } from "../api.ts";
+import CopyButton from "../CopyButton.tsx";
 
 export default function Downloads() {
   const [releases, setReleases] = useState<string[]>([]);
@@ -218,19 +212,5 @@ function Command({ text }: { text: string }) {
       </pre>
       <CopyButton label={`Copy command: ${text}`} text={text} />
     </div>
-  );
-}
-
-function CopyButton({ label, text }: { label: string; text: string }) {
-  const [copied, setCopied] = useState(false);
-
-  function copy() {
-    navigator.clipboard.writeText(text).then(() => setCopied(true));
-  }
-
-  return (
-    <button type="button" aria-label={label} title={text} onClick={copy}>
-      {copied ? "Copied" : "Copy"}
-    </button>
   );
 }
