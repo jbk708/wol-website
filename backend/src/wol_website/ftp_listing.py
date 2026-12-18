@@ -29,6 +29,7 @@ import httpx
 FTP_ROOT = "https://ftp.microbio.me/wol3/"
 MAX_LISTED_ENTRIES = 100
 MAX_CONNECTIONS = 8
+MAX_ATTEMPTS = 4
 
 # Parent Directory links start with "/" and column sort links start with "?".
 INDEX_ROW = re.compile(r'<a href="([^"?/][^"]*)">[^<]*</a>\s*</td><td[^>]*>\s*([\d-]+ [\d:]+)')
@@ -61,22 +62,30 @@ def parse_releases(root_html: str) -> list[str]:
     return [link.name for link in parse_index(root_html) if link.is_dir]
 
 
-async def read_index(client: httpx.AsyncClient, url: str) -> list[Link]:
-    response = await client.get(url)
+async def fetch(client: httpx.AsyncClient, method: str, url: str) -> httpx.Response:
+    # The server sometimes drops a kept-alive connection mid-crawl; a fresh attempt succeeds.
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            response = await client.request(method, url)
+            break
+        except httpx.TransportError:
+            if attempt == MAX_ATTEMPTS - 1:
+                raise
+            await asyncio.sleep(2**attempt)
     response.raise_for_status()
-    return parse_index(response.text)
+    return response
+
+
+async def read_index(client: httpx.AsyncClient, url: str) -> list[Link]:
+    return parse_index((await fetch(client, "GET", url)).text)
 
 
 async def read_size(client: httpx.AsyncClient, url: str) -> int:
-    response = await client.head(url)
-    response.raise_for_status()
-    return int(response.headers["content-length"])
+    return int((await fetch(client, "HEAD", url)).headers["content-length"])
 
 
 async def read_releases(client: httpx.AsyncClient, root_url: str = FTP_ROOT) -> list[str]:
-    response = await client.get(root_url)
-    response.raise_for_status()
-    return parse_releases(response.text)
+    return parse_releases((await fetch(client, "GET", root_url)).text)
 
 
 async def crawl(client: httpx.AsyncClient, dir_url: str, prefix: str = "") -> list[Entry]:
@@ -160,7 +169,6 @@ def make_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         limits=httpx.Limits(max_connections=MAX_CONNECTIONS),
         timeout=httpx.Timeout(60, pool=None),
-        transport=httpx.AsyncHTTPTransport(retries=3),
     )
 
 

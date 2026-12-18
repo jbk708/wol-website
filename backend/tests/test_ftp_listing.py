@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 
 from wol_website.ftp_listing import (
     Entry,
     build_listing,
     crawl,
+    fetch,
     parse_index,
     parse_releases,
     read_releases,
@@ -36,12 +38,20 @@ def fake_ftp(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, text=(FIXTURES / PAGES[url]).read_text())
 
 
-def run_with_fake_ftp(make_coroutine):
+def run_with_transport(handler, make_coroutine):
     async def run():
-        async with httpx.AsyncClient(transport=httpx.MockTransport(fake_ftp)) as client:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             return await make_coroutine(client)
 
     return asyncio.run(run())
+
+
+def run_with_fake_ftp(make_coroutine):
+    return run_with_transport(fake_ftp, make_coroutine)
+
+
+async def no_sleep(seconds: float) -> None:
+    return None
 
 
 def test_parse_index_skips_parent_and_sort_links():
@@ -74,6 +84,36 @@ def test_crawl_lists_every_entry_with_exact_file_sizes():
         Entry("genomes/all.fna.xz", False, 225_000_000_000, "2026-09-10 02:14"),
         Entry("genomes/genome list.txt", False, 2_156_682, "2026-09-08 09:38"),
     ]
+
+
+def test_fetch_retries_dropped_connections(monkeypatch):
+    monkeypatch.setattr("wol_website.ftp_listing.asyncio.sleep", no_sleep)
+    calls = []
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if len(calls) < 3:
+            raise httpx.ReadError("connection dropped")
+        return httpx.Response(200, text="ok")
+
+    response = run_with_transport(flaky, lambda c: fetch(c, "GET", ROOT))
+    assert response.text == "ok"
+    assert len(calls) == 3
+
+
+def test_fetch_gives_up_after_max_attempts(monkeypatch):
+    monkeypatch.setattr("wol_website.ftp_listing.asyncio.sleep", no_sleep)
+
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadError("connection dropped")
+
+    with pytest.raises(httpx.ReadError):
+        run_with_transport(broken, lambda c: fetch(c, "GET", ROOT))
+
+
+def test_fetch_raises_on_http_error():
+    with pytest.raises(httpx.HTTPStatusError):
+        run_with_transport(lambda r: httpx.Response(404), lambda c: fetch(c, "GET", ROOT))
 
 
 def test_summarize_adds_directory_totals():
