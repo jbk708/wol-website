@@ -6,6 +6,7 @@ It also lists the columns that the ingest adds to `genomes.parquet`.
 - Source file: `https://ftp.microbio.me/wol3/wol3_rc4_ftp/metadata/metadata.txt`
 - Built file: `data/<release>/genomes.parquet`, one row per genome
 - Code: `backend/src/wol_website/ingest.py` (`METADATA_TYPES`)
+- API names: the genome API renames six of these columns. See [api.md](api.md#column-names).
 
 ## Rules for all columns
 
