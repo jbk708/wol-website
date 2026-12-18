@@ -8,20 +8,6 @@ Data source: https://ftp.microbio.me/wol3/wol3_rc4_ftp/ (release `wol3_rc4`, 3.0
 
 ## Open
 
-### T4: Genome browser UI
-**Description:** The searchable genome table and the per-genome detail page.
-
-**Deliverables:**
-- [ ] Search bar with autocomplete on taxon names and genome IDs
-- [ ] Filter sidebar (ranks, QC ranges), sortable paginated table, column picker
-- [ ] Shareable URLs (query state in the URL)
-- [ ] Genome detail page: metadata, lineage breadcrumbs, NCBI link, FTP links
-- [ ] Export button wired to the export endpoint
-
-**Dependencies:** T3
-
----
-
 ### T8: Admin access and content editing
 **Description:** Let a small set of lab admins update site content without a code change.
 
@@ -110,6 +96,20 @@ and a volume for admin content (with T8; `content/` is baked into the image for 
 ## Done
 
 <!-- Move tickets here once merged. Keep the T{N} prefix. -->
+
+### T4: Genome browser UI
+**Description:** The searchable genome table and the per-genome detail page.
+
+**Deliverables:**
+- [x] Search bar with autocomplete on taxon names and genome IDs
+- [x] Filter sidebar (ranks, QC ranges), sortable paginated table, column picker
+- [x] Shareable URLs (query state in the URL)
+- [x] Genome detail page: metadata, lineage breadcrumbs, NCBI link, FTP links
+- [x] Export button wired to the export endpoint
+
+**Dependencies:** T3
+
+---
 
 ### T5: Taxonomy browser
 **Description:** Navigate the WoL3 taxonomy from domain to species with genome counts.
