@@ -30,6 +30,7 @@ Needs [uv](https://docs.astral.sh/uv/) and Node.js 24 or newer.
 ```sh
 make install   # install backend and frontend dependencies
 make dev       # start the API on :8000 and the site on http://localhost:5173
+               # port 8000 busy? use: make dev API_PORT=8765
 make test      # run all tests
 make lint      # run all linters and format checks
 make format    # fix formatting
