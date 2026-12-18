@@ -14,6 +14,7 @@ from wol_website import (
     taxonomy,
 )
 from wol_website.frontend_files import FrontendMiddleware
+from wol_website.www_redirect import WwwRedirectMiddleware
 
 app = FastAPI(title="Web of Life 3", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(releases_api.router)
@@ -33,3 +34,6 @@ def read_health() -> dict[str, str]:
 
 if static_dir := os.environ.get("WOL_STATIC_DIR"):
     app.add_middleware(FrontendMiddleware, directory=Path(static_dir))
+
+# Added last so it runs first, before the frontend middleware.
+app.add_middleware(WwwRedirectMiddleware)
