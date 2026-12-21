@@ -55,10 +55,9 @@ export default function Layout() {
           <span>Web of Life 3 (WoL3)</span>
           <span>
             Data files are on the{" "}
-            <a href="https://ftp.microbio.me/wol3">WoL3 FTP site</a>. Earlier
-            releases: <a href="https://biocore.github.io/wol/">WoL1 and WoL2</a>
-            .
+            <a href="https://ftp.microbio.me/wol3">WoL3 FTP site</a>.
           </span>
+          <a href="https://biocore.github.io/wol/">Previous releases</a>
         </div>
       </footer>
     </>

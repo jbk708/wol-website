@@ -12,21 +12,9 @@ All genomes have one taxonomy and sit in one phylogenetic tree.
 
 You can use WoL3 to:
 
-- Align sequencing reads to the genomes and make taxonomic or per-genome profiles.
-- Find which WoL3 genomes are in a sample, or which genome is closest to your genome.
-- Use the tree for diversity metrics that use the phylogeny. Examples are UniFrac (a distance between samples) and Faith's PD (phylogenetic diversity of one sample).
-
-> **WoL3 is a release candidate.** Files and formats can still change before the stable release.
-> For production work, use [WoL2](https://biocore.github.io/wol/).
+- [Align sequencing reads to the genomes](/manuals/alignment#which-aligner-to-use) to find which WoL3 genomes are in a sample. Then make taxonomic or per-genome profiles.
+- [Find the WoL3 genomes closest to your genome](/manuals/genome-search#gsearch-find-the-closest-genomes-to-a-query-genome) with GSearch.
+- [Use the tree for diversity metrics](/manuals/alignment#part-5-use-the-tree-for-diversity-analysis) that use the phylogeny. Examples are UniFrac (a distance between samples) and Faith's PD (phylogenetic diversity of one sample).
 
 Every genome has a 10-character WoL genome ID: `G` and 9 digits, for example `G000005825`.
 All files in the release use this ID.
-
-## Quick links
-
-- [Search genomes](/genomes): find genomes by ID, NCBI accession, or taxon name.
-- [Download](/downloads): every file in the release, with `wget` commands.
-- [Manuals](/manuals): step-by-step guides for alignment and genome search.
-- [About WoL3](/about): how WoL3 was made and how to cite it.
-- [FTP release](https://ftp.microbio.me/wol3/wol3_rc4_ftp/): the raw files. Start with the [README](https://ftp.microbio.me/wol3/wol3_rc4_ftp/README.md).
-- [WoL1 and WoL2](https://biocore.github.io/wol/): the earlier releases.

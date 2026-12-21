@@ -144,7 +144,7 @@ def build_llms_txt(release: Release, listing: dict | None, pages: list[dict]) ->
             " `/api/taxonomy/{rank}/{name}` and `/api/release` for single records. Do not page"
             " through `/api/genomes` or call `/api/genomes/export` to get all rows; download"
             " `metadata/metadata.txt` from the FTP instead.",
-            "- [Earlier releases (WoL1, WoL2)](https://biocore.github.io/wol/)",
+            "- [Previous releases](https://biocore.github.io/wol/)",
             "",
         ]
     )

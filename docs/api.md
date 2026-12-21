@@ -72,21 +72,16 @@ Counts for the home page. The backend builds them once when it loads a release (
 `wol3_rc4`) and keeps them with the release, so a request takes a few milliseconds.
 The code is in `backend/src/wol_website/breakdown.py`.
 
-Most numbers are a `counts` object: one key per domain, and `total`, for example
-`{"Archaea": 3918, "Bacteria": 192144, "total": 196062}`.
-
 | Key | Content |
 |-----|---------|
-| `domains` | The domain names, sorted. |
-| `genome_counts` | Genomes per domain (`counts`). |
-| `ranks` | `[{rank, counts}]` for `phylum` to `species`: the number of distinct names at that rank. |
-| `top_phyla` | The 12 phyla with the most genomes: `{name, domain, genome_count, genus_count, species_count}`. |
-| `other_phyla` | The other phyla, one item per domain: `{domain, phylum_count, genome_count}`. Genomes with no phylum are not counted. |
-| `assembly_level` | `[{value, counts}]`. Order: `Complete Genome`, `Chromosome`, `Scaffold`, `Contig`, then other values. A null `value` (no level) is last. |
-| `source` | `[{value, counts}]`. Order: `refseq`, `genbank`, then other values. A null `value` (no source) is last. |
-| `checkm2_completeness` | `{bins, no_value}`. `bins` is `[{min, max, counts}]`: below 90, 90–95, 95–99, 99 or more. `no_value` counts genomes with no CheckM2 value. |
+| `genome_count` | The number of genomes. |
+| `ranks` | `[{rank, count}]` for `phylum` to `species`: the number of distinct names at that rank. |
+| `top_phyla` | The 12 phyla with the most genomes: `{name, genome_count, genus_count, species_count}`. |
+| `other_phyla` | All other phyla together: `{phylum_count, genome_count}`. Genomes with no phylum are not counted. |
+| `assembly_level` | `[{value, count}]`. Order: `Complete Genome`, `Chromosome`, `Scaffold`, `Contig`, then other values. A null `value` (no level) is last. |
+| `source` | `[{value, count}]`. Order: `refseq`, `genbank`, then other values. A null `value` (no source) is last. |
+| `checkm2_completeness` | `{bins, no_value}`. `bins` is `[{min, max, count}]`: below 90, 90–95, 95–99, 99 or more. `no_value` is the number of genomes with no CheckM2 value. |
 | `checkm2_contamination` | The same shape. Bins: below 1, 1–2, 2–5, 5 or more. |
-| `in_wol2` | Genomes that are also in WoL2 (`counts`). |
 
 A bin holds values with `min <= value < max`. A null `min` or `max` means no limit on that side.
 Every `wol3_rc4` genome has completeness of 90 or more and contamination below 5, so the bins split

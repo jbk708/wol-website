@@ -9,68 +9,53 @@ const release = {
   release: "wol3_rc4",
   date: "2026-09-14",
   genome_count: 196062,
-  rank_counts: {
-    domain: 2,
-    phylum: 120,
-    family: 3535,
-    genus: 14698,
-    species: 56502,
-  },
-  domain_genome_counts: { Archaea: 3918, Bacteria: 192144 },
 };
 
-function counts(archaea: number, bacteria: number) {
-  return { Archaea: archaea, Bacteria: bacteria, total: archaea + bacteria };
-}
-
 const breakdown = {
-  domains: ["Archaea", "Bacteria"],
-  genome_counts: counts(3918, 192144),
+  genome_count: 196062,
   ranks: [
-    { rank: "phylum", counts: counts(18, 101) },
-    { rank: "class", counts: counts(46, 352) },
-    { rank: "order", counts: counts(92, 1231) },
-    { rank: "family", counts: counts(240, 3294) },
-    { rank: "genus", counts: counts(640, 14057) },
-    { rank: "species", counts: counts(1652, 54849) },
+    { rank: "phylum", count: 119 },
+    { rank: "class", count: 398 },
+    { rank: "order", count: 1323 },
+    { rank: "family", count: 3534 },
+    { rank: "genus", count: 14697 },
+    { rank: "species", count: 56501 },
   ],
   top_phyla: [
     {
       name: "Pseudomonadota",
-      domain: "Bacteria",
       genome_count: 59049,
       genus_count: 2569,
       species_count: 13653,
     },
   ],
-  other_phyla: [{ domain: "Archaea", phylum_count: 18, genome_count: 3918 }],
+  other_phyla: { phylum_count: 118, genome_count: 137013 },
   assembly_level: [
-    { value: "Complete Genome", counts: counts(508, 15292) },
-    { value: "Contig", counts: counts(3410, 176852) },
+    { value: "Complete Genome", count: 15800 },
+    { value: "Contig", count: 180262 },
   ],
   source: [
-    { value: "refseq", counts: counts(1266, 85964) },
-    { value: "genbank", counts: counts(2642, 106180) },
+    { value: "refseq", count: 87230 },
+    { value: "genbank", count: 108822 },
   ],
   checkm2_completeness: {
     bins: [
-      { min: null, max: 90, counts: counts(0, 0) },
-      { min: 90, max: 95, counts: counts(1320, 36676) },
-      { min: 95, max: 99, counts: counts(2598, 155468) },
-      { min: 99, max: null, counts: counts(0, 0) },
+      { min: null, max: 90, count: 0 },
+      { min: 90, max: 95, count: 37996 },
+      { min: 95, max: 99, count: 158066 },
+      { min: 99, max: null, count: 0 },
     ],
-    no_value: counts(0, 0),
+    no_value: 0,
   },
   checkm2_contamination: {
     bins: [
-      { min: null, max: 1, counts: counts(3918, 192144) },
-      { min: 1, max: 2, counts: counts(0, 0) },
-      { min: 2, max: 5, counts: counts(0, 0) },
-      { min: 5, max: null, counts: counts(0, 0) },
+      { min: null, max: 1, count: 196062 },
+      { min: 1, max: 2, count: 0 },
+      { min: 2, max: 5, count: 0 },
+      { min: 5, max: null, count: 0 },
     ],
-    no_value: counts(0, 0),
+    no_value: 0,
   },
-  in_wol2: counts(500, 10253),
 };
 
 const home = {
@@ -117,45 +102,43 @@ describe("Home", () => {
       await screen.findByRole("heading", { name: "About Web of Life 3" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("Release 3.0.0-rc.4 · 2026-09-14"),
+      await screen.findByText("Release 3.0.0 · 2026-09-14"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^196,062 bacterial and archaeal/)).toBeVisible();
-    const stats = screen.getByRole("region", {
-      name: "What is in this release",
-    });
     expect(
-      within(stats).getByRole("img", {
-        name: "Archaea 3,918 genomes, 2 percent; Bacteria 192,144 genomes, 98 percent",
-      }),
-    ).toBeInTheDocument();
+      screen.getByText(/^196,062 high-quality bacterial/),
+    ).toHaveTextContent(
+      "196,062 high-quality bacterial and archaeal genomes, dereplicated at 99% ANI",
+    );
+    expect(screen.getByTitle("average nucleotide identity")).toHaveTextContent(
+      "ANI",
+    );
     expect(document.title).toBe("Web of Life 3");
   });
 
-  it("shows the release breakdown", async () => {
+  it("shows the release breakdown without a domain split", async () => {
     stubFetch(200);
     renderHome();
-    const table = await screen.findByRole("table", {
-      name: "Genomes and taxa per domain",
+    const overview = screen.getByRole("region", {
+      name: "Overview of this release",
     });
-    const species = within(table).getByRole("row", { name: /^Species/ });
-    expect(species).toHaveTextContent("Species1,65254,84956,501");
+    const table = await within(overview).findByRole("table", {
+      name: "Genomes and taxa",
+    });
+    expect(
+      within(table).getByRole("row", { name: /^Species/ }),
+    ).toHaveTextContent("Species56,501");
     expect(
       screen.getByRole("link", {
-        name: "Pseudomonadota (Bacteria): 59,049 genomes, 2,569 genera, 13,653 species",
+        name: "Pseudomonadota: 59,049 genomes, 2,569 genera, 13,653 species",
       }),
     ).toHaveAttribute("href", "/taxonomy/phylum/Pseudomonadota");
-    expect(
-      screen.getByRole("link", {
-        name: "18 other Archaea phyla: 3,918 genomes",
-      }),
-    ).toHaveAttribute("href", "/taxonomy/domain/Archaea");
+    expect(screen.getByText("Other phyla")).toBeVisible();
+    expect(screen.getByText("137,013")).toBeVisible();
     expect(screen.getByText("Complete Genome")).toBeVisible();
     expect(screen.getByText("RefSeq")).toBeVisible();
     expect(screen.getByText("95–99%")).toBeVisible();
     expect(screen.queryByText("Below 90%")).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/^10,753 genomes \(5\.5%\) are also in WoL2/),
-    ).toBeVisible();
+    expect(screen.queryByText(/Archaea|WoL2/)).not.toBeInTheDocument();
   });
 
   it("keeps the rest of the page when the breakdown fails", async () => {
@@ -165,9 +148,6 @@ describe("Home", () => {
       await screen.findByText(
         "The release breakdown is not available right now.",
       ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: /^Archaea 3,918 genomes/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /^Browse the taxonomy/ }),
@@ -209,12 +189,13 @@ describe("Home", () => {
     );
   });
 
-  it("leaves the stats out when the release is unavailable", async () => {
+  it("leaves the release numbers out when the release is unavailable", async () => {
     stubFetch(503);
     renderHome();
     await screen.findByRole("heading", { name: "About Web of Life 3" });
+    expect(screen.queryByText(/^Release /)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: "What is in this release" }),
-    ).not.toBeInTheDocument();
+      screen.getByText(/^High-quality bacterial and archaeal genomes/),
+    ).toBeInTheDocument();
   });
 });
