@@ -28,6 +28,9 @@ const detail = {
     genome_length: 4249288,
     total_gene_count: 4318,
     in_wol2: true,
+    n_wol3_99ani_representatives: 1406,
+    version_status: "latest",
+    pubmed_id: "12345",
   },
   lineage: ranks.map(([rank, name]) => ({ rank, name })),
   links: {
@@ -90,6 +93,15 @@ describe("GenomeDetail", () => {
     const quality = screen.getByRole("region", { name: "Quality" });
     expect(within(quality).getByText("99.99")).toBeInTheDocument();
     expect(within(quality).getByText("No value")).toBeInTheDocument();
+    expect(
+      within(quality).getByText("99% ANI genomes in species").nextSibling,
+    ).toHaveTextContent("1,406");
+    expect(screen.queryByText("Version status")).not.toBeInTheDocument();
+    expect(screen.queryByText("PubMed ID")).not.toBeInTheDocument();
+    expect(screen.queryByText("latest")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Genome metadata columns" }),
+    ).toHaveAttribute("href", "/manuals/metadata-columns");
     const identity = screen.getByRole("region", { name: "Identity" });
     expect(within(identity).getByText("398511")).toBeInTheDocument();
     expect(screen.getByText("4,249,288")).toBeInTheDocument();

@@ -36,15 +36,7 @@ export const RANKS = [
   "species",
 ];
 
-export const CATEGORY_FACETS = ["assembly_level", "source", "refseq_category"];
-
-export const RANGE_FILTERS = [
-  "checkm2_completeness",
-  "checkm2_contamination",
-  "genome_length",
-  "gc_percent",
-  "contig_count",
-];
+export const CATEGORY_FACETS = ["assembly_level", "source"];
 
 export const PAGE_SIZE = 50;
 
@@ -55,7 +47,6 @@ export const DEFAULT_COLUMNS = [
   "assembly_level",
   "checkm2_completeness",
   "checkm2_contamination",
-  "genome_length",
 ];
 
 export const COLUMN_LABELS: Record<string, string> = {
@@ -70,15 +61,12 @@ export const COLUMN_LABELS: Record<string, string> = {
   organism_name: "Organism name",
   infraspecific_name: "Strain or variety",
   isolate: "Isolate",
-  version_status: "Version status",
   assembly_level: "Assembly level",
   release_type: "Release type",
   genome_rep: "Genome representation",
   seq_rel_date: "Release date",
   asm_name: "Assembly name",
   asm_submitter: "Submitter",
-  gbrs_paired_asm: "Paired assembly",
-  paired_asm_comp: "Paired assembly comparison",
   ftp_path: "NCBI FTP path",
   excluded_from_refseq: "Excluded from RefSeq",
   relation_to_type_material: "Relation to type material",
@@ -96,10 +84,9 @@ export const COLUMN_LABELS: Record<string, string> = {
   total_gene_count: "Genes",
   protein_coding_gene_count: "Protein-coding genes",
   non_coding_gene_count: "Non-coding genes",
-  pubmed_id: "PubMed ID",
-  checkm2_completeness: "CheckM2 completeness (%)",
-  checkm2_contamination: "CheckM2 contamination (%)",
-  checkm2_quality_score: "CheckM2 quality score",
+  checkm2_completeness: "Completeness (%)",
+  checkm2_contamination: "Contamination (%)",
+  checkm2_quality_score: "Quality score",
   source: "Source",
   ani_taxonomy_check_status: "ANI taxonomy check",
   fcs_fraction_contaminated: "FCS fraction contaminated",
@@ -117,18 +104,12 @@ export const COLUMN_LABELS: Record<string, string> = {
   family: "Family",
   genus: "Genus",
   species: "Species",
-  n_wol3_99ani_representatives: "99% ANI representatives in species",
+  n_wol3_99ani_representatives: "99% ANI genomes in species",
 };
 
 export const ALL_COLUMNS = Object.keys(COLUMN_LABELS);
 
-const FILTER_KEYS = [
-  "q",
-  ...RANKS,
-  ...CATEGORY_FACETS,
-  "in_wol2",
-  ...RANGE_FILTERS.flatMap((name) => [`min_${name}`, `max_${name}`]),
-];
+const FILTER_KEYS = ["q", ...RANKS, ...CATEGORY_FACETS, "in_wol2"];
 
 export function filterParams(params: URLSearchParams): URLSearchParams {
   const filters = new URLSearchParams();
@@ -167,10 +148,19 @@ export function searchQuery(params: URLSearchParams): string {
   return query.toString();
 }
 
-export function exportUrl(params: URLSearchParams, format: string): string {
+export function exportUrl(
+  params: URLSearchParams,
+  format: string,
+  columns: string[] = [],
+): string {
   const query = sortedFilterParams(params);
   query.set("format", format);
+  for (const column of columns) query.append("columns", column);
   return `/api/genomes/export?${query}`;
+}
+
+export function searchColumns(url: string): string[] {
+  return new URLSearchParams(url.split("?")[1]).getAll("columns");
 }
 
 export function withChanges(

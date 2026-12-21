@@ -7,7 +7,6 @@ import {
   COLUMN_LABELS,
   type Facets,
   PAGE_SIZE,
-  RANGE_FILTERS,
   RANKS,
   type SearchResult,
   type Suggestion,
@@ -16,10 +15,12 @@ import {
   formatValue,
   readColumns,
   readPage,
+  searchColumns,
   searchQuery,
   withChanges,
 } from "../genomes.ts";
 import GenomeSearchBox from "./GenomeSearchBox.tsx";
+import TaxonFilter from "./TaxonFilter.tsx";
 import useDocumentTitle from "../useDocumentTitle.ts";
 
 type Loaded<T> = { key: string; data?: T; error?: string };
@@ -64,6 +65,7 @@ export default function Genomes() {
   const loading = search?.key !== searchUrl;
   const result = search?.data;
   const hasFilters = filterParams(params).size > 0;
+  const columns = readColumns(params);
 
   return (
     <>
@@ -104,34 +106,43 @@ export default function Genomes() {
                   `${result.total.toLocaleString("en-US")} genomes found`}
             </p>
             <ColumnPicker
-              columns={readColumns(params)}
-              setColumns={(columns) => update({ columns })}
+              columns={columns}
+              setColumns={(next) => update({ columns: next })}
             />
-            <span>
-              Download the results: <a href={exportUrl(params, "tsv")}>TSV</a>{" "}
-              <a href={exportUrl(params, "csv")}>CSV</a>
+            <span className="downloads">
+              Download: <a href={exportUrl(params, "tsv", columns)}>TSV</a>{" "}
+              <a href={exportUrl(params, "csv", columns)}>CSV</a>{" "}
+              <a href={exportUrl(params, "tsv")}>All columns (TSV)</a>
             </span>
           </div>
           <p className="help">
-            The download has all columns for all matching genomes. TSV means
-            tab-separated values. CSV means comma-separated values.
+            A download has all matching genomes, not only this page. TSV and CSV
+            have the columns in the table. &ldquo;All columns&rdquo; has every
+            column. TSV means tab-separated values. CSV means comma-separated
+            values.
           </p>
-          {result && (
+          {search?.data && (
             <>
               <ResultsTable
-                result={result}
-                columns={readColumns(params)}
+                result={search.data}
+                columns={searchColumns(search.key)}
                 sort={params.get("sort") ?? "genome_id"}
                 direction={params.get("direction") ?? "asc"}
                 setSort={(sort, direction) => update({ sort, direction })}
               />
               <Pagination
                 page={readPage(params)}
-                total={result.total}
+                total={search.data.total}
                 setPage={(page) => update({ page: String(page) })}
               />
             </>
           )}
+          <p className="help">
+            Completeness, contamination and quality score come from CheckM2, a
+            tool that estimates genome quality. To learn what each column means,
+            read{" "}
+            <Link to="/manuals/metadata-columns">Genome metadata columns</Link>.
+          </p>
         </section>
       </div>
     </>
@@ -168,16 +179,20 @@ function FilterSidebar({
           </button>
         )}
         <h3>Taxonomy</h3>
+        <p className="help">
+          Type a name to search all taxa at that rank. Before you type, the list
+          shows the 20 largest taxa for your other filters. The numbers are
+          genome counts.
+        </p>
         {RANKS.map((rank) => (
-          <RankSelect
+          <TaxonFilter
             key={rank}
             rank={rank}
             value={params.get(rank) ?? ""}
-            values={facets?.[rank] ?? []}
+            topValues={facets?.[rank] ?? []}
             setValue={(value) => update({ [rank]: value })}
           />
         ))}
-        <p className="help">Each list shows the 20 largest taxa.</p>
         {CATEGORY_FACETS.map((name) => (
           <CheckboxFacet
             key={name}
@@ -207,39 +222,8 @@ function FilterSidebar({
           </select>
         </label>
         <p className="help">WoL2 is the previous release of Web of Life.</p>
-        <RangeFilters params={params} update={update} />
       </details>
     </aside>
-  );
-}
-
-function RankSelect({
-  rank,
-  value,
-  values,
-  setValue,
-}: {
-  rank: string;
-  value: string;
-  values: { value: string | boolean; count: number }[];
-  setValue: (value: string) => void;
-}) {
-  const names = values.map((item) => String(item.value));
-  return (
-    <label className="filter-field">
-      {COLUMN_LABELS[rank]}
-      <select value={value} onChange={(e) => setValue(e.target.value)}>
-        <option value="">Any</option>
-        {value && !names.includes(value) && (
-          <option value={value}>{value}</option>
-        )}
-        {values.map((item) => (
-          <option key={String(item.value)} value={String(item.value)}>
-            {String(item.value)} ({item.count.toLocaleString("en-US")})
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -280,65 +264,6 @@ function CheckboxFacet({
   );
 }
 
-function RangeFilters({
-  params,
-  update,
-}: {
-  params: URLSearchParams;
-  update: (changes: Record<string, string | string[] | null>) => void;
-}) {
-  function apply(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const changes: Record<string, string> = {};
-    for (const name of RANGE_FILTERS) {
-      for (const bound of ["min", "max"]) {
-        const key = `${bound}_${name}`;
-        changes[key] = String(form.get(key) ?? "").trim();
-      }
-    }
-    update(changes);
-  }
-
-  return (
-    <form onSubmit={apply} className="range-filters">
-      <h3>Quality and size</h3>
-      <p className="help">
-        CheckM2 is a tool that estimates genome quality. Completeness is the
-        percent of expected genes that the genome has. Contamination is the
-        percent of extra genes that likely come from other organisms. GC is the
-        percent of G and C bases in the genome. A contig is one continuous piece
-        of assembled DNA sequence.
-      </p>
-      {RANGE_FILTERS.map((name) => (
-        <fieldset key={name}>
-          <legend>{COLUMN_LABELS[name]}</legend>
-          {["min", "max"].map((bound) => {
-            const key = `${bound}_${name}`;
-            const value = params.get(key) ?? "";
-            return (
-              <label key={`${key}-${value}`}>
-                {bound === "min" ? "Min" : "Max"}{" "}
-                <input
-                  type="number"
-                  name={key}
-                  step="any"
-                  min="0"
-                  defaultValue={value}
-                  aria-label={`${bound === "min" ? "Minimum" : "Maximum"} ${COLUMN_LABELS[name]}`}
-                />
-              </label>
-            );
-          })}
-        </fieldset>
-      ))}
-      <button type="submit" className="button-primary">
-        Apply
-      </button>
-    </form>
-  );
-}
-
 function ColumnPicker({
   columns,
   setColumns,
@@ -346,6 +271,8 @@ function ColumnPicker({
   columns: string[];
   setColumns: (columns: string[] | null) => void;
 }) {
+  const [open, setOpen] = useState(false);
+
   function toggle(name: string, checked: boolean) {
     const next = ALL_COLUMNS.filter((column) =>
       column === name ? checked : columns.includes(column),
@@ -354,21 +281,32 @@ function ColumnPicker({
   }
 
   return (
-    <details className="column-picker">
+    <details
+      className="column-picker"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
       <summary>Columns</summary>
-      <button type="button" onClick={() => setColumns(null)}>
-        Reset to default columns
-      </button>
-      {ALL_COLUMNS.map((name) => (
-        <label key={name} className="checkbox">
-          <input
-            type="checkbox"
-            checked={columns.includes(name)}
-            onChange={(e) => toggle(name, e.target.checked)}
-          />{" "}
-          {COLUMN_LABELS[name]}
-        </label>
-      ))}
+      <div className="column-picker-toolbar">
+        <button type="button" onClick={() => setColumns(ALL_COLUMNS)}>
+          Select all
+        </button>
+        <button type="button" onClick={() => setColumns(null)}>
+          Reset to default columns
+        </button>
+      </div>
+      <div className="column-picker-grid">
+        {ALL_COLUMNS.map((name) => (
+          <label key={name} className="checkbox">
+            <input
+              type="checkbox"
+              checked={columns.includes(name)}
+              onChange={(e) => toggle(name, e.target.checked)}
+            />{" "}
+            {COLUMN_LABELS[name]}
+          </label>
+        ))}
+      </div>
     </details>
   );
 }

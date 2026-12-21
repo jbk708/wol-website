@@ -118,7 +118,8 @@ Response: `genome` (all columns), `lineage` (7 items of `{rank, name}`; `name` i
 ### `GET /api/genomes/export`
 
 The search result as a file. Takes the filters, `sort`, `direction`, `columns`, and `format` (`tsv` or `csv`, default `tsv`).
-The response streams all matching rows. There is no row limit: the full table is about 196,000 rows
+The `/genomes` page sends `columns` for the TSV and CSV links (the columns in the table) and no
+`columns` for the "All columns" link. The response streams all matching rows. There is no row limit: the full table is about 196,000 rows
 (144 MB as TSV, about 5 s), and memory use stays flat. Null values are empty cells.
 
 ### `GET /api/genomes/facets`
@@ -127,6 +128,8 @@ Value counts for the sidebar, under the current filters. Keys: `assembly_level`,
 `refseq_category`, `in_wol2`, and each rank. Each key holds `[{value, count}]`, largest count first.
 Ranks show the top 20 values. Null values are not counted.
 Each facet ignores its own filter, so the sidebar can still show the other values of that facet.
+The sidebar uses the rank facets as the first options of each rank filter. It does not show
+`refseq_category`, and it has no range (`min_`/`max_`) filters. The API still accepts both.
 
 ### `GET /api/genomes/suggest?q=`
 
@@ -134,6 +137,10 @@ Up to 10 suggestions for the search bar: `[{kind, value, rank, genome_count}]`.
 
 - `kind: "genome"`: `q` is the start of a genome ID (for example `G0000058`). `rank` and `genome_count` are null.
 - `kind: "taxon"`: a rank name that contains `q`. Names that start with `q` come first, then larger taxa.
+
+`rank` (optional, one of the seven ranks, else 422) returns only taxa at that rank and no genome IDs.
+The rank filters in the `/genomes` sidebar use it, for example `/api/genomes/suggest?q=esch&rank=genus`.
+`genome_count` counts all genomes in the taxon, without the other filters.
 
 ## Speed
 

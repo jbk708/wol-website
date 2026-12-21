@@ -83,6 +83,7 @@ TOP_RANK_VALUES = 20
 SUGGEST_LIMIT = 10
 
 Column = Literal[*COLUMNS]
+Rank = Literal[*RANKS]
 
 GenomeFilters = create_model(
     "GenomeFilters",
@@ -359,10 +360,12 @@ def read_facets(cursor: Cursor, filters: FiltersQuery) -> dict[str, list[dict]]:
 
 
 @router.get("/genomes/suggest")
-def suggest(cursor: Cursor, q: Annotated[str, Query(min_length=1)]) -> list[dict]:
+def suggest(
+    cursor: Cursor, q: Annotated[str, Query(min_length=1)], rank: Rank | None = None
+) -> list[dict]:
     text = q.strip()
     genomes = []
-    if is_genome_id_prefix(text):
+    if rank is None and is_genome_id_prefix(text):
         genomes = fetch_dicts(
             cursor,
             "select 'genome' as kind, genome_id as value, null as rank, null as genome_count"
@@ -372,9 +375,9 @@ def suggest(cursor: Cursor, q: Annotated[str, Query(min_length=1)]) -> list[dict
     taxa = fetch_dicts(
         cursor,
         "select 'taxon' as kind, name as value, rank, genome_count from taxa"
-        " where contains(lower(name), $text)"
+        " where contains(lower(name), $text) and ($rank is null or rank = $rank)"
         " order by starts_with(lower(name), $text) desc, genome_count desc, name limit $limit",
-        {"text": text.lower(), "limit": SUGGEST_LIMIT - len(genomes)},
+        {"text": text.lower(), "rank": rank, "limit": SUGGEST_LIMIT - len(genomes)},
     )
     return genomes + taxa
 
