@@ -11,12 +11,14 @@ type Release = {
   version: string;
   date: string;
   genome_count: number;
-  rank_counts: Record<string, number>;
-  domain_genome_counts: Record<string, number>;
 };
 
 function formatCount(count: number): string {
   return count.toLocaleString("en-US");
+}
+
+function displayVersion(version: string): string {
+  return version.split("-")[0];
 }
 
 const TASKS = [
@@ -72,15 +74,16 @@ export default function Home() {
         <div className="hero-inner">
           {release && (
             <p className="pill">
-              Release {release.version} · {release.date}
+              Release {displayVersion(release.version)} · {release.date}
             </p>
           )}
           <h1 id="hero-title">Find any genome in the Web of Life</h1>
           <p className="hero-summary">
             {release
-              ? `${formatCount(release.genome_count)} bacterial and archaeal genomes.`
-              : "Bacterial and archaeal genomes."}{" "}
-            One taxonomy. One phylogenetic tree.
+              ? `${formatCount(release.genome_count)} high-quality`
+              : "High-quality"}{" "}
+            bacterial and archaeal genomes, dereplicated at 99%{" "}
+            <abbr title="average nucleotide identity">ANI</abbr>
           </p>
           <HomeSearch />
           <p className="hero-examples">
@@ -91,11 +94,12 @@ export default function Home() {
         </div>
       </section>
       <div className="container home-body">
-        {release && <ReleaseNumbers release={release} />}
+        <ContentPage path="home" />
+        <section className="release-overview" aria-labelledby="overview-title">
+          <h2 id="overview-title">Overview of this release</h2>
+          <ReleaseBreakdown />
+        </section>
         <TaskCards />
-        <div className="home-content">
-          <ContentPage path="home" />
-        </div>
       </div>
     </>
   );
@@ -120,43 +124,6 @@ function HomeSearch() {
   }
 
   return <GenomeSearchBox value="" onSearch={search} onChoose={choose} />;
-}
-
-function ReleaseNumbers({ release }: { release: Release }) {
-  const domains = Object.entries(release.domain_genome_counts);
-  const share = (count: number) => (100 * count) / release.genome_count;
-  return (
-    <section className="release-numbers" aria-labelledby="release-title">
-      <h2 id="release-title">What is in this release</h2>
-      <div
-        className="domain-bar"
-        role="img"
-        aria-label={domains
-          .map(
-            ([name, count]) =>
-              `${name} ${formatCount(count)} genomes, ${Math.round(share(count))} percent`,
-          )
-          .join("; ")}
-      >
-        {domains.map(([name, count]) => (
-          <div
-            key={name}
-            className={`domain-${name.toLowerCase()}`}
-            style={{ width: `${share(count)}%` }}
-          />
-        ))}
-      </div>
-      <ul className="domain-legend">
-        {domains.map(([name, count]) => (
-          <li key={name}>
-            <span className={`swatch domain-${name.toLowerCase()}`} />
-            {name}: {formatCount(count)} genomes ({share(count).toFixed(1)}%)
-          </li>
-        ))}
-      </ul>
-      <ReleaseBreakdown />
-    </section>
-  );
 }
 
 function TaskCards() {

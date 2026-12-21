@@ -5,11 +5,6 @@ description: What WoL3 is, how it was made, and how to cite it.
 
 # About WoL3
 
-> **WoL3 is a release candidate.**
-> File layouts and contents can still change before the stable release.
-> There is no WoL3 publication to cite yet.
-> For production work, use [WoL2](https://biocore.github.io/wol/).
-
 ## What it is
 
 Web of Life (WoL) is a reference phylogeny and genome database for metagenomics.
@@ -20,7 +15,7 @@ WoL3 dereplicates at 99% ANI (average nucleotide identity).
 All genomes sit in one tree of both domains.
 The tree is built from **455** marker genes.
 
-Current release candidate: **3.0.0-rc.4** (`wol3_rc4`, 2026-09-14).
+Current release: **3.0.0-rc.4** (`wol3_rc4`, 2026-09-14).
 
 | Genomes | Archaea | Bacteria | Phyla | Classes | Orders | Families | Genera | Species |
 |--------:|--------:|---------:|------:|--------:|-------:|---------:|-------:|--------:|
@@ -126,7 +121,6 @@ The three tree files differ only in the labels on internal nodes:
 The 192 genomes from WoL2 have no CheckM2, rRNA, or NCBI annotation-count values.
 These metadata fields are empty for them.
 
-WoL3 is a release candidate.
 Use the release name (`wol3_rc4`) in your pipelines.
 Save the contents of `version.txt` with your results.
 
@@ -159,11 +153,9 @@ The [WoL1 and WoL2 site](https://biocore.github.io/wol/start#citation) lists all
 
 | | WoL3 | WoL2 | WoL1 |
 |---|---|---|---|
-| Released | release candidate, 2026 | February 2023 | April 2019 |
+| Released | 2026 | February 2023 | April 2019 |
 | Genomes | 196,062 | 15,953 | 10,575 |
 | Marker genes | 455 | 380 | 381 |
-| Download | [ftp.microbio.me/wol3](https://ftp.microbio.me/wol3/) | [ftp.microbio.me/pub/wol2](https://ftp.microbio.me/pub/wol2/) | [biocore.github.io/wol](https://biocore.github.io/wol/download) |
 
-WoL1 and WoL2 have their own site: [biocore.github.io/wol](https://biocore.github.io/wol/).
-WoL2 is the current stable release.
-It is the default reference database in [Qiita](https://qiita.ucsd.edu/).
+WoL3 files are on the [WoL3 FTP site](https://ftp.microbio.me/wol3/).
+WoL1 and WoL2 have their own site: [previous releases](https://biocore.github.io/wol/).

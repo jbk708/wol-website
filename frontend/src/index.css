@@ -13,14 +13,12 @@
   --bar: #dce5fa;
   --accent: #1f4fc8;
   --accent-hover: #163a94;
-  --archaea: #e0782e;
   --radius-card: 12px;
   --radius: 8px;
   --target: 2.75rem;
   --max-width: 72.5rem;
-  --font-body: "Inter Variable", Inter, system-ui, sans-serif;
-  --font-heading: "Space Grotesk", var(--font-body);
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "Roboto Variable", Roboto, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
 }
 
 *,
@@ -54,7 +52,6 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-heading);
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -279,7 +276,6 @@ summary {
   gap: 0.625rem;
   min-height: var(--target);
   color: var(--text);
-  font-family: var(--font-heading);
   font-size: 1.25rem;
   font-weight: 700;
   text-decoration: none;
@@ -436,48 +432,24 @@ summary {
   padding-bottom: 5rem;
 }
 
-.release-numbers h2 {
+.release-overview {
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.release-overview h2 {
   margin: 0;
   font-size: 1.375rem;
 }
 
-.release-numbers h3 {
+.release-overview h3 {
   margin: 0;
   font-size: 1rem;
 }
 
-.domain-bar {
-  display: flex;
-  gap: 2px;
-  height: 0.875rem;
-  margin-top: 1.125rem;
-  overflow: hidden;
-  border-radius: 0.4375rem;
-}
-
-.domain-archaea {
-  background: var(--archaea);
-}
-
-.domain-bacteria {
-  background: var(--accent);
-}
-
-.domain-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-.domain-legend li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.release-overview > .help {
+  margin-top: 1.5rem;
 }
 
 .swatch {
@@ -487,61 +459,46 @@ summary {
   border-radius: 2px;
 }
 
-.release-numbers > .help {
-  margin-top: 2rem;
-}
-
 .breakdown-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 1.5rem;
-  align-items: start;
-  margin-top: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.breakdown-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .rank-table {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-}
-
-.rank-table caption {
-  margin-bottom: 0.75rem;
-  font-family: var(--font-heading);
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: left;
+  flex: 1;
+  font-size: 0.875rem;
 }
 
 .rank-table th,
 .rank-table td {
-  padding: 0.5rem 0.75rem;
-}
-
-.rank-table tbody tr:last-child th {
-  border-bottom: 0;
+  height: 1.75rem;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
 .rank-table tbody th {
   background: none;
-  font-size: 0.9375rem;
+  font-size: inherit;
   font-weight: 400;
   color: var(--text);
 }
 
-.rank-table thead th:not(:first-child),
+.rank-table tbody tr:last-child th,
+.rank-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .rank-table td {
   text-align: right;
-}
-
-.rank-table td:last-child {
-  font-weight: 600;
-}
-
-.top-phyla .domain-legend {
-  margin: 0.5rem 0 1rem;
 }
 
 .phylum-bars {
@@ -550,32 +507,26 @@ summary {
   list-style: none;
 }
 
-.phylum-bars a {
+.phylum-row {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr) 4.5rem;
   gap: 0.75rem;
   align-items: center;
   min-height: 1.75rem;
+  border-bottom: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
   font-size: 0.875rem;
 }
 
-.phylum-bars a:hover .phylum-name {
+.phylum-bars li:last-child .phylum-row,
+.phylum-bars li.phylum-row:last-child {
+  border-bottom: 0;
+}
+
+a.phylum-row:hover .phylum-name {
   color: var(--accent);
   text-decoration: underline;
-}
-
-.phylum-other {
-  margin-top: 0.25rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.25rem;
-}
-
-.phylum-other + .phylum-other {
-  margin-top: 0;
-  border-top: 0;
-  padding-top: 0;
 }
 
 .phylum-name {
@@ -596,6 +547,11 @@ summary {
   min-width: 2px;
   height: 0.875rem;
   border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.phylum-other .phylum-track span {
+  background: var(--separator);
 }
 
 .phylum-bars .num {
@@ -694,12 +650,6 @@ summary {
   font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text-secondary);
-}
-
-.home-content {
-  margin-top: 3.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
 }
 
 /* Search box */
@@ -802,7 +752,6 @@ tbody tr:last-child td {
 }
 
 .num {
-  font-family: var(--font-mono);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
@@ -985,7 +934,6 @@ a.chip:hover {
 
 .results-bar p {
   margin: 0;
-  font-family: var(--font-heading);
   font-size: 1.125rem;
   font-weight: 600;
 }
@@ -1069,7 +1017,6 @@ a.chip:hover {
 }
 
 .genome-id {
-  font-family: var(--font-mono);
   font-weight: 500;
   color: var(--accent);
 }
@@ -1279,7 +1226,6 @@ a.chip:hover {
 }
 
 .manual-list a {
-  font-family: var(--font-heading);
   font-size: 1.125rem;
   font-weight: 600;
 }
@@ -1305,7 +1251,6 @@ a.chip:hover {
 .admin-editor textarea {
   width: 100%;
   min-height: 30rem;
-  font-family: var(--font-mono);
   font-size: 0.875rem;
 }
 
@@ -1369,12 +1314,7 @@ a.chip:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rank-table th,
-  .rank-table td {
-    padding: 0.5rem;
-  }
-
-  .phylum-bars a {
+  .phylum-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.125rem 0.75rem;
     padding: 0.25rem 0;

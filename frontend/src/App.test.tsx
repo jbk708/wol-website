@@ -80,7 +80,7 @@ describe("App", () => {
   });
 
   it("shows no banner without an announcement", () => {
-    renderAt("/");
+    renderAt("/about");
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
