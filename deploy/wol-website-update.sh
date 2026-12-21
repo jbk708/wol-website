@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Pull the newest ghcr.io/jbk708/wol-website image and recreate the container only if it changed.
-# Run by wol-website-update.timer every 5 minutes; safe to run by hand.
+# Run by wol-website-update.timer every 5 minutes; safe to run by hand (runs never overlap).
 set -euo pipefail
 
 cd "${WOL_WEBSITE_DIR:-$HOME/wol-website}"
+
+# A manual run and the timer at the same moment race on the container rename and leave it
+# under a temporary name. Wait for the other run instead.
+exec 9>.update.lock
+flock 9
 
 before=$(docker inspect --format '{{.Image}}' wol-website 2>/dev/null || true)
 docker compose pull --quiet
