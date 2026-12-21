@@ -1186,6 +1186,10 @@ a.chip:hover {
   max-width: 75ch;
 }
 
+.home-body > .markdown {
+  margin-inline: auto;
+}
+
 .markdown > :first-child {
   margin-top: 0.5rem;
 }
