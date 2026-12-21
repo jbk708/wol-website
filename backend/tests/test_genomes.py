@@ -158,6 +158,11 @@ def test_columns_selects_and_orders_fields(client: TestClient):
     ]
 
 
+def test_columns_can_select_the_99ani_count(client: TestClient):
+    result = search(client, q="G000005825", columns=["genome_id", "n_wol3_99ani_representatives"])
+    assert result["rows"] == [{"genome_id": "G000005825", "n_wol3_99ani_representatives": 7}]
+
+
 def test_unknown_column_is_422(client: TestClient):
     assert client.get("/api/genomes", params={"columns": "nope"}).status_code == 422
 
@@ -295,6 +300,23 @@ def test_suggest_matches_genome_id_prefix(client: TestClient):
         {"kind": "genome", "value": "G016184145", "rank": None, "genome_count": None},
         {"kind": "genome", "value": "G017608175", "rank": None, "genome_count": None},
     ]
+
+
+def test_suggest_rank_limits_taxa_to_that_rank(client: TestClient):
+    suggestions = client.get("/api/genomes/suggest", params={"q": "xanth", "rank": "genus"}).json()
+    assert suggestions == [
+        {"kind": "taxon", "value": "Xanthomonas", "rank": "genus", "genome_count": 1},
+    ]
+
+
+def test_suggest_rank_skips_genome_ids(client: TestClient):
+    suggestions = client.get("/api/genomes/suggest", params={"q": "g01", "rank": "genus"}).json()
+    assert all(s["kind"] == "taxon" for s in suggestions)
+
+
+def test_suggest_unknown_rank_is_422(client: TestClient):
+    response = client.get("/api/genomes/suggest", params={"q": "a", "rank": "kingdom"})
+    assert response.status_code == 422
 
 
 def test_suggest_returns_at_most_ten(client: TestClient):

@@ -38,9 +38,6 @@ const GROUPS = [
       "assembly_type",
       "release_type",
       "genome_rep",
-      "version_status",
-      "gbrs_paired_asm",
-      "paired_asm_comp",
       "relation_to_type_material",
       "excluded_from_refseq",
       "group",
@@ -55,7 +52,7 @@ const GROUPS = [
   },
   {
     title: "Quality",
-    help: "CheckM2 is a tool that estimates genome quality. Completeness is the percent of expected genes that the genome has. Contamination is the percent of extra genes that likely come from other organisms. FCS (Foreign Contamination Screen) is an NCBI tool that finds DNA from other organisms. ANI (average nucleotide identity) is the percent of matching bases between two genomes.",
+    help: "Completeness, contamination and quality score come from CheckM2, a tool that estimates genome quality. Completeness is the percent of expected genes that the genome has. Contamination is the percent of extra genes that likely come from other organisms. FCS (Foreign Contamination Screen) is an NCBI tool that finds DNA from other organisms. ANI (average nucleotide identity) is the percent of matching bases between two genomes. WoL3 is dereplicated at 99% ANI: genomes that share 99% ANI or more are reduced to one genome, the representative. So every WoL3 genome is a 99% ANI representative. “99% ANI genomes in species” is the number of these representatives in this genome's species.",
     columns: [
       "checkm2_completeness",
       "checkm2_contamination",
@@ -79,7 +76,6 @@ const GROUPS = [
       "annotation_provider",
       "annotation_name",
       "annotation_date",
-      "pubmed_id",
     ],
   },
 ];
@@ -194,6 +190,10 @@ export default function GenomeDetail() {
           );
         })}
       </dl>
+      <p className="help">
+        To learn what each field means, read{" "}
+        <Link to="/manuals/metadata-columns">Genome metadata columns</Link>.
+      </p>
       <div className="detail-groups">
         {GROUPS.map((group) => (
           <section

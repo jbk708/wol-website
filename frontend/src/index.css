@@ -909,20 +909,65 @@ a.chip:hover {
   font-size: 0.875rem;
 }
 
-.range-filters fieldset label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-right: 0.5rem;
-  font-size: 0.875rem;
+.taxon-filter {
+  position: relative;
 }
 
-.range-filters input:not([type="checkbox"]) {
-  width: 5.5rem;
+.taxon-input {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
 }
 
-.range-filters button {
-  width: 100%;
+.taxon-input input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.taxon-clear {
+  flex: none;
+  width: var(--target);
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.taxon-filter ul {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  max-height: 18rem;
+  margin: 0.25rem 0 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(18 24 38 / 0.12);
+}
+
+.taxon-filter li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 6px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.taxon-filter li small {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.taxon-filter li[aria-selected="true"],
+.taxon-filter li:hover {
+  background: var(--chip);
 }
 
 .results-bar {
@@ -957,13 +1002,24 @@ a.chip:hover {
 }
 
 .column-picker[open] summary {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
-.column-picker .checkbox {
-  display: inline-flex;
-  width: 15rem;
-  max-width: 100%;
+.column-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.column-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  column-gap: 1rem;
+}
+
+.downloads a {
+  margin-right: 0.5rem;
 }
 
 .sort-button,
@@ -994,7 +1050,15 @@ a.chip:hover {
 
 .genome-results th {
   height: var(--target);
-  vertical-align: middle;
+  min-width: 5.5rem;
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.genome-results td:not(.num) {
+  min-width: 10rem;
+  max-width: 18rem;
+  overflow-wrap: break-word;
 }
 
 /* Genome detail */

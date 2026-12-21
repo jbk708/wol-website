@@ -29,6 +29,7 @@ const row = {
   checkm2_completeness: 99.99,
   checkm2_contamination: 1.26,
   genome_length: 4249288,
+  n_wol3_99ani_representatives: 7,
 };
 
 const facets = {
@@ -44,7 +45,10 @@ const facets = {
   class: [],
   order: [],
   family: [],
-  genus: [],
+  genus: [
+    { value: "Escherichia", count: 30 },
+    { value: "Bacillus", count: 20 },
+  ],
   species: [],
 };
 
@@ -58,11 +62,19 @@ const suggestions = [
   },
 ];
 
-const fetchMock = vi.fn((url: string) => {
+const genusSuggestions = [
+  { kind: "taxon", value: "Alkalihalophilus", rank: "genus", genome_count: 9 },
+  { kind: "taxon", value: "Alkalibacillus", rank: "genus", genome_count: 4 },
+];
+
+function fakeApi(url: string): Promise<Response> {
   if (url.startsWith("/api/genomes/facets")) return respond(facets);
+  if (url.includes("&rank=genus")) return respond(genusSuggestions);
   if (url.startsWith("/api/genomes/suggest")) return respond(suggestions);
   return respond({ total: 120, page: 1, page_size: 50, rows: [row] });
-});
+}
+
+const fetchMock = vi.fn(fakeApi);
 
 function searchCalls(): URLSearchParams[] {
   return fetchMock.mock.calls
@@ -109,6 +121,7 @@ function renderAt(path: string) {
 }
 
 beforeEach(() => {
+  fetchMock.mockImplementation(fakeApi);
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -121,15 +134,15 @@ afterEach(() => {
 describe("Genomes", () => {
   it("sends the URL state to the API and shows the results", async () => {
     renderAt(
-      "/genomes?q=bac&phylum=Bacillota&assembly_level=Contig&assembly_level=Scaffold&min_checkm2_completeness=90&sort=genome_length&direction=desc&page=2",
+      "/genomes?q=bac&phylum=Bacillota&assembly_level=Contig&assembly_level=Scaffold&min_checkm2_completeness=90&sort=checkm2_completeness&direction=desc&page=2",
     );
     expect(await screen.findByText("120 genomes found")).toBeInTheDocument();
     const query = lastSearch();
     expect(query.get("q")).toBe("bac");
     expect(query.get("phylum")).toBe("Bacillota");
     expect(query.getAll("assembly_level")).toEqual(["Contig", "Scaffold"]);
-    expect(query.get("min_checkm2_completeness")).toBe("90");
-    expect(query.get("sort")).toBe("genome_length");
+    expect(query.has("min_checkm2_completeness")).toBe(false);
+    expect(query.get("sort")).toBe("checkm2_completeness");
     expect(query.get("direction")).toBe("desc");
     expect(query.get("page")).toBe("2");
     expect(query.getAll("columns")).toContain("organism_name");
@@ -139,13 +152,13 @@ describe("Genomes", () => {
     );
     expect(filters().getByLabelText("Phylum")).toHaveValue("Bacillota");
     expect(filters().getByRole("checkbox", { name: /Contig/ })).toBeChecked();
-    expect(
-      screen.getByLabelText("Minimum CheckM2 completeness (%)"),
-    ).toHaveValue(90);
     expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: /Genome length/ }),
+      screen.getByRole("columnheader", { name: /Completeness/ }),
     ).toHaveAttribute("aria-sort", "descending");
+    expect(
+      screen.queryByRole("columnheader", { name: /Genome length/ }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "G000005825" })).toHaveAttribute(
       "href",
       "/genomes/G000005825",
@@ -170,17 +183,40 @@ describe("Genomes", () => {
     );
   });
 
-  it("links the export buttons to the current query", async () => {
-    renderAt("/genomes?phylum=Bacillota&sort=gc_percent&page=3");
+  it("links the export buttons to the current query and columns", async () => {
+    renderAt(
+      "/genomes?phylum=Bacillota&sort=gc_percent&page=3&columns=genome_id&columns=gc_percent",
+    );
     const tsv = await screen.findByRole("link", { name: "TSV" });
     expect(tsv).toHaveAttribute(
       "href",
-      "/api/genomes/export?phylum=Bacillota&sort=gc_percent&format=tsv",
+      "/api/genomes/export?phylum=Bacillota&sort=gc_percent&format=tsv&columns=genome_id&columns=gc_percent",
     );
     expect(screen.getByRole("link", { name: "CSV" })).toHaveAttribute(
       "href",
-      "/api/genomes/export?phylum=Bacillota&sort=gc_percent&format=csv",
+      "/api/genomes/export?phylum=Bacillota&sort=gc_percent&format=csv&columns=genome_id&columns=gc_percent",
     );
+    expect(
+      screen.getByRole("link", { name: "All columns (TSV)" }),
+    ).toHaveAttribute(
+      "href",
+      "/api/genomes/export?phylum=Bacillota&sort=gc_percent&format=tsv",
+    );
+  });
+
+  it("links to the metadata column manual", async () => {
+    renderAt("/genomes");
+    expect(
+      await screen.findByRole("link", { name: "Genome metadata columns" }),
+    ).toHaveAttribute("href", "/manuals/metadata-columns");
+  });
+
+  it("has no RefSeq category or range filters", async () => {
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    expect(filters().queryByText("RefSeq category")).not.toBeInTheDocument();
+    expect(filters().queryByText("Quality and size")).not.toBeInTheDocument();
+    expect(filters().queryAllByRole("spinbutton")).toHaveLength(0);
   });
 
   it("changes the request when a filter changes", async () => {
@@ -192,9 +228,9 @@ describe("Genomes", () => {
     );
     expect(lastSearch().get("page")).toBe("1");
 
-    fireEvent.change(filters().getByLabelText("Phylum"), {
-      target: { value: "Bacillota" },
-    });
+    const phylum = filters().getByRole("combobox", { name: "Phylum" });
+    fireEvent.focus(phylum);
+    fireEvent.mouseDown(filters().getByRole("option", { name: /Bacillota/ }));
     await waitFor(() => expect(lastSearch().get("phylum")).toBe("Bacillota"));
     expect(currentLocation()).toBe(
       "/genomes?assembly_level=Contig&phylum=Bacillota",
@@ -203,23 +239,17 @@ describe("Genomes", () => {
     expect(facetUrl).toBe(
       "/api/genomes/facets?assembly_level=Contig&phylum=Bacillota",
     );
-
-    fireEvent.change(screen.getByLabelText("Maximum Contigs"), {
-      target: { value: "10" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    await waitFor(() =>
-      expect(lastSearch().get("max_contig_count")).toBe("10"),
-    );
   });
 
   it("sorts by a column", async () => {
     renderAt("/genomes");
     await screen.findByText("120 genomes found");
-    fireEvent.click(screen.getByRole("button", { name: /Genome length/ }));
-    await waitFor(() => expect(lastSearch().get("sort")).toBe("genome_length"));
+    fireEvent.click(screen.getByRole("button", { name: /Completeness/ }));
+    await waitFor(() =>
+      expect(lastSearch().get("sort")).toBe("checkm2_completeness"),
+    );
     expect(lastSearch().get("direction")).toBe("asc");
-    fireEvent.click(screen.getByRole("button", { name: /Genome length/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Completeness/ }));
     await waitFor(() => expect(lastSearch().get("direction")).toBe("desc"));
   });
 
@@ -243,6 +273,131 @@ describe("Genomes", () => {
     expect(
       new URLSearchParams(currentLocation().split("?")[1]).getAll("columns"),
     ).toEqual(expect.arrayContaining(["genome_id", "gc_percent"]));
+  });
+
+  it("keeps the column picker open while columns change", async () => {
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    const picker = screen.getByText("Columns").closest("details");
+    fireEvent.click(screen.getByText("Columns"));
+    await waitFor(() => expect(picker).toHaveAttribute("open"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "GC (%)" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Contigs" }));
+    await waitFor(() =>
+      expect(lastSearch().getAll("columns")).toContain("contig_count"),
+    );
+    expect(picker).toHaveAttribute("open");
+    expect(screen.getByRole("checkbox", { name: "GC (%)" })).toBeChecked();
+
+    fireEvent.click(screen.getByText("Columns"));
+    await waitFor(() => expect(picker).not.toHaveAttribute("open"));
+    fireEvent.click(screen.getByText("Columns"));
+    await waitFor(() => expect(picker).toHaveAttribute("open"));
+  });
+
+  it("selects all columns and resets them", async () => {
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    await waitFor(() =>
+      expect(lastSearch().getAll("columns")).toContain("lineage"),
+    );
+    expect(screen.getByRole("checkbox", { name: "Lineage" })).toBeChecked();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Reset to default columns" }),
+    );
+    await waitFor(() => expect(currentLocation()).toBe("/genomes"));
+    expect(screen.getByRole("checkbox", { name: "Lineage" })).not.toBeChecked();
+  });
+
+  it("does not offer the hidden NCBI columns", async () => {
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    for (const name of [
+      "Version status",
+      "PubMed ID",
+      "Paired assembly",
+      "Paired assembly comparison",
+    ]) {
+      expect(screen.queryByRole("checkbox", { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it("shows the 99% ANI count once the rows with that column arrive", async () => {
+    let finish = () => {};
+    fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith("/api/genomes/facets")) return respond(facets);
+      const body = { total: 120, page: 1, page_size: 50, rows: [row] };
+      if (!url.includes("n_wol3_99ani_representatives")) return respond(body);
+      return new Promise((resolve) => {
+        finish = () => resolve(new Response(JSON.stringify(body)));
+      });
+    });
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "99% ANI genomes in species" }),
+    );
+    expect(
+      screen.queryByRole("columnheader", { name: /99% ANI/ }),
+    ).not.toBeInTheDocument();
+    await act(async () => finish());
+    expect(
+      await screen.findByRole("columnheader", { name: /99% ANI/ }),
+    ).toBeInTheDocument();
+    const cells = screen.getAllByRole("cell");
+    expect(cells.at(-1)).toHaveTextContent("7");
+  });
+
+  it("filters by a typed genus", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderAt("/genomes");
+    await screen.findByText("120 genomes found");
+    const genus = filters().getByRole("combobox", { name: "Genus" });
+    fireEvent.focus(genus);
+    expect(
+      filters().getByRole("option", { name: /Escherichia/ }),
+    ).toBeInTheDocument();
+    fireEvent.change(genus, { target: { value: "alkali" } });
+    await act(() => vi.advanceTimersByTimeAsync(DEBOUNCE_MS));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/genomes/suggest?q=alkali&rank=genus",
+    );
+    expect(
+      await filters().findByRole("option", { name: /Alkalihalophilus/ }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(genus, { key: "ArrowDown" });
+    fireEvent.keyDown(genus, { key: "ArrowDown" });
+    expect(
+      filters().getByRole("option", { name: /Alkalibacillus/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(genus, { key: "Enter" });
+    expect(currentLocation()).toBe("/genomes?genus=Alkalibacillus");
+    expect(genus).toHaveValue("Alkalibacillus");
+    expect(filters().queryByRole("listbox")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(lastSearch().get("genus")).toBe("Alkalibacillus"),
+    );
+
+    fireEvent.click(
+      filters().getByRole("button", { name: "Clear genus filter" }),
+    );
+    expect(currentLocation()).toBe("/genomes");
+    expect(genus).toHaveValue("");
+  });
+
+  it("closes the genus list with Escape and keeps the filter", async () => {
+    renderAt("/genomes?genus=Bacillus");
+    await screen.findByText("120 genomes found");
+    const genus = filters().getByRole("combobox", { name: "Genus" });
+    expect(genus).toHaveValue("Bacillus");
+    fireEvent.focus(genus);
+    expect(genus).toHaveAttribute("aria-expanded", "true");
+    fireEvent.change(genus, { target: { value: "Esch" } });
+    fireEvent.keyDown(genus, { key: "Escape" });
+    expect(genus).toHaveAttribute("aria-expanded", "false");
+    expect(genus).toHaveValue("Bacillus");
+    expect(currentLocation()).toBe("/genomes?genus=Bacillus");
   });
 
   it("debounces the search text into the URL", async () => {
