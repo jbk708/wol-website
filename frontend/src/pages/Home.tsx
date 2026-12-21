@@ -25,7 +25,7 @@ const TASKS = [
   {
     to: "/genomes",
     title: "Search genomes",
-    text: "Filter by taxon and quality. Download the results as TSV or CSV.",
+    text: "Filter by taxon and assembly level. Download the results as TSV or CSV.",
     icon: (
       <>
         <circle cx="11" cy="11" r="7" />
